@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пульт управління</title>
+<link rel="stylesheet" href="login.css">
+</head>
+<body>
+<!-- Вхід (зона архітектора) -->
+<div id="login" class="login" hidden>
+  <div class="card">
+    <h1>Пульт управління</h1>
+    <form id="fEmail">
+      <label for="email">Робоча пошта</label>
+      <input id="email" type="email" autocomplete="email" required placeholder="name@lumpurini.com">
+      <button type="submit">Отримати код</button>
+    </form>
+    <form id="fCode" hidden>
+      <label for="code">Код із листа</label>
+      <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="000000">
+      <button type="submit">Увійти</button>
+      <div class="row"><button type="button" id="again" class="link">Надіслати ще раз</button><button type="button" id="other" class="link">Інша пошта</button></div>
+    </form>
+    <p id="lmsg" class="lmsg"></p>
+  </div>
+</div>
+
+<!-- Екран (зона дизайну) -->
+<div id="app" hidden>
+  <div class="card">
+    <h1>Пульт управління</h1>
+    <p id="hello"></p>
+    <p id="stat"></p>
+    <button id="out" class="link">Вийти</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="data.js"></script>
+<script src="login.js"></script>
+</body>
+</html>
