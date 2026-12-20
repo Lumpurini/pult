@@ -1,15 +1,15 @@
-:root{color-scheme:dark;--bg:#14171c;--card:#1d2128;--line:#2c323b;--text:#e8eaed;--muted:#9aa3ad;--accent:#3c8a62}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.login{min-height:100vh;display:grid;place-items:center;padding:24px}
-.card{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px}
-h1{margin:0 0 20px;font-size:22px;font-weight:600}
-label{display:block;color:var(--muted);font-size:14px;margin-bottom:6px}
-input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:17px}
-#code{letter-spacing:6px;font-size:22px;text-align:center}
-button{margin-top:14px;width:100%;padding:12px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:16px;cursor:pointer}
-button:disabled{opacity:.6;cursor:default}
-.link{background:none;color:var(--muted);width:auto;padding:6px 0;text-decoration:underline}
-.row{display:flex;justify-content:space-between}
-.lmsg{min-height:1.4em;color:var(--muted);font-size:14px;margin:14px 0 0}
-.lmsg.err{color:#e08a8a}
+/* Вхід (зона архітектора) — усі правила лише всередині .login */
+.login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;background:#14171c;color:#e8eaed;font:16px/1.45 Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.login[hidden]{display:none}
+.login *{box-sizing:border-box}
+.login .card{width:100%;max-width:380px;background:#1d2128;border:1px solid #2c323b;border-radius:14px;padding:28px}
+.login h1{margin:0 0 20px;font-size:22px;font-weight:700}
+.login label{display:block;color:#9aa3ad;font-size:14px;margin-bottom:6px}
+.login input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid #2c323b;background:#14171c;color:#e8eaed;font-size:17px}
+.login #code{letter-spacing:6px;font-size:22px;text-align:center}
+.login button{margin-top:14px;width:100%;padding:12px;border:0;border-radius:10px;background:#3c8a62;color:#fff;font-size:16px;cursor:pointer}
+.login button:disabled{opacity:.6;cursor:default}
+.login .link{background:none;color:#9aa3ad;width:auto;padding:6px 0;text-decoration:underline}
+.login .row{display:flex;justify-content:space-between}
+.login .lmsg{min-height:1.4em;color:#9aa3ad;font-size:14px;margin:14px 0 0}
+.login .lmsg.err{color:#e08a8a}
