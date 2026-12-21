@@ -501,3 +501,4 @@ body.lb .rdot{box-shadow:0 0 0 2px #e3e7e6}
 .ji.s-bad .jres{color:#ffb4b4}
 .ji.s-off{opacity:.55}
 .ji.s-off .jst{color:var(--mute);border-color:var(--line)}
+#sync{display:none!important}
