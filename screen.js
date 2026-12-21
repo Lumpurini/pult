@@ -55,7 +55,7 @@ var IC={
   ok:'<path d="M5 12l5 5 9-10"></path>',
   stop:'<rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor"></rect>'
 };
-var U={tab:null,lp:null,lprio:null,llate:false,lmode:"resp",pop:null,modal:null,addr:null,addrName:"",rec:false,voice:false,flash:false,sideOff:false,chat:false,amsg:"",aerr:false,dec:{},fix:{},replan:false,planAt:null,doneSeen:null,forceBox:false};
+var U={feed:true,tab:null,lp:null,lprio:null,llate:false,lmode:"resp",pop:null,modal:null,addr:null,addrName:"",rec:false,voice:false,flash:false,sideOff:false,chat:false,amsg:"",aerr:false,dec:{},fix:{},replan:false,planAt:null,doneSeen:null,forceBox:false};
 try{U.sideOff=localStorage.getItem("pult.sideOff")==="1";}catch(e){}
 document.body.classList.add("s2");
 function themeAuto(){var h=new Date().getHours();return h>=7&&h<16?"light":"dark";}
