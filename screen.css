@@ -467,3 +467,37 @@ body.lb .ev .ib.seen{background:#8fd3cd;border-color:#8fd3cd;color:#10201f}body.
 .pl .rdot{position:static;align-self:center;margin-right:2px;box-shadow:none;height:22px;line-height:22px;min-width:22px;border-radius:11px}
 .pl .rdot:hover{filter:brightness(1.12)}
 body.lb .rdot{box-shadow:0 0 0 2px #e3e7e6}
+
+/* вкладки Черга | Журнал і журнал */
+.jtabs{display:flex;gap:4px;align-items:center}
+.jtab{height:32px;padding:0 10px;border:0;border-bottom:2px solid transparent;background:none;color:var(--mute);font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:4px}
+.jtab:hover{color:var(--ink)}
+.jtab.on{color:var(--ink);border-bottom-color:var(--accf)}
+.jtab span{color:var(--acc);font-size:13px}
+.jtab #jn.bad{position:relative;padding-right:10px}
+.jtab #jn.bad::after{content:"";position:absolute;right:0;top:50%;width:7px;height:7px;margin-top:-4px;border-radius:50%;background:#e5484d}
+.chat.jmode #queue,.chat.jmode #cmdbox,.chat.jmode #ainfo,.chat.jmode #agent{display:none}
+.chat:not(.jmode) #journal{display:none}
+.journal{flex:1;min-height:40px;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column}
+.jnote{font-size:12px;color:var(--mute);padding:2px 0 8px}
+.ji{padding:9px 0 9px 10px;border-top:1px solid var(--line);border-left:3px solid transparent;display:flex;flex-direction:column;gap:4px}
+.ji .jt{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);min-width:0}
+.ji .jtime{flex-shrink:0;font-variant-numeric:tabular-nums}
+.ji .jaddr{display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ink);font-weight:600}
+.ji .jaddr i{width:8px;height:8px;flex-shrink:0}
+.ji .jv{display:inline-flex;flex-shrink:0}
+.ji .jst{margin-left:auto;flex-shrink:0;height:20px;padding:0 8px;border-radius:5px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;border:1px solid}
+.ji .jtext{font-size:14px;line-height:1.4;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.ji .jres{display:flex;align-items:center;gap:8px;font-size:12.5px;line-height:1.35;color:var(--mute)}
+.ji .jres span{flex:1;min-width:0;overflow-wrap:anywhere}
+.ji{min-width:0}
+.ji .jres .ib{width:26px;height:26px;flex-shrink:0}
+.ji.s-q .jst,.ji.s-w .jst{color:#c9d6d5;border-color:#4a5f5e;background:#263a3b}
+.ji.s-ok .jst{color:#6fdc9a;border-color:#2f6e4b;background:#1f3a2c}
+.ji.s-part .jst{color:#ffd21f;border-color:#7a6a1c;background:#3a351c}
+.ji.s-part{border-left-color:#c9a516}
+.ji.s-bad .jst{color:#ff9a9a;border-color:#8a3a3a;background:#3d2223}
+.ji.s-bad{border-left-color:#e5484d}
+.ji.s-bad .jres{color:#ffb4b4}
+.ji.s-off{opacity:.55}
+.ji.s-off .jst{color:var(--mute);border-color:var(--line)}
