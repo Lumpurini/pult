@@ -239,7 +239,7 @@ function openPop(anchor,title,items,seg){
 function closePop(){$("pop").textContent="";}
 
 function drawRail(sc){
-  var rail=$("rail");rail.textContent="";fdRailTop(rail);
+  var rail=$("rail");rail.textContent="";fdRailTop(rail);if(U.feed)return;
   var mk=function(on,inner,cap,label,fn){
     var b=el("button","lens"+(on?" on":""));b.type="button";b.setAttribute("aria-label",label);b.title=label;
     var i=el("i");if(typeof inner==="string")i.textContent=inner;else i.appendChild(inner);
@@ -998,7 +998,7 @@ function drawFeed(main){
   FD.known={};rows.forEach(function(e){FD.known[e.id]=1;});
   var by=function(s){return rows.filter(function(e){return e.state===s;});};
   var nw=by("new"),lt=by("later"),tr=by("trash"),list=FD.tab==="new"?nw:FD.tab==="later"?lt:tr;
-  var hd=el("div","fh"),live=el("span","live");live.appendChild(el("span","dot"));live.appendChild(document.createTextNode("Події"));live.title="Стрічка подій: оновлюється сама";hd.appendChild(live);
+  var hd=el("div","fh"),live=el("span","live");live.appendChild(el("span","dot"));live.appendChild(document.createTextNode("Стрічка"));live.title="Стрічка подій: оновлюється сама";hd.appendChild(live);
   [["new","Нові",nw.length,0],["later","Відкладені",lt.length,1],["trash","Кошик",tr.length,0]].forEach(function(t){
     var b=el("button","t"+(FD.tab===t[0]?" sel":""));b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",FD.tab===t[0]?"true":"false");b.appendChild(document.createTextNode(t[1]));
     if(t[3]){if(t[2]){var ho=el("span","hot",String(t[2]));ho.setAttribute("aria-label",plur(t[2],"відкладена подія","відкладені події","відкладених подій"));b.appendChild(ho);}}else b.appendChild(el("small",null,String(t[2])));
@@ -1024,10 +1024,11 @@ function drawFeed(main){
 }
 function fdRailTop(rail){
   var mk=function(on,icon,cap,label,fn){var b=el("button","lens"+(on?" on":""));b.type="button";b.title=label;b.setAttribute("aria-label",label);var i=el("i");i.appendChild(svg(icon,18));b.appendChild(i);b.appendChild(el("span",null,cap));b.onclick=function(e){e.stopPropagation();fn();};rail.appendChild(b);return b;};
-  var eb=mk(!!U.feed,"bell","Події","Стрічка подій",function(){U.feed=true;render();});eb.id="evb";
+  var eb=mk(!!U.feed,"bell","Стрічка","Стрічка подій",function(){U.feed=true;render();});eb.id="evb";
   if(FD.ping){eb.classList.add("ping");FD.ping=false;}
-  mk(!U.feed,"grid","Задачі","Плитки й задачі",function(){U.feed=false;render();});
-  rail.appendChild(el("div","sep"));
+  mk(!U.feed,"grid","Пульт","Пульт: контури, напрями, задачі",function(){U.feed=false;render();});
+  if(!U.feed)rail.appendChild(el("div","sep"));
+  var sd=$("side");if(sd)sd.classList.toggle("feedside",!!U.feed);
 }
 function fdMe(){
   var box=document.querySelector(".rail .rb");if(!box)return;

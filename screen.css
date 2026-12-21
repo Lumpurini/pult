@@ -418,3 +418,12 @@ body.lb .ev .ib.seen{background:#8fd3cd;border-color:#8fd3cd;color:#10201f}body.
 .ev .trow .chips{justify-content:flex-end;flex-shrink:0;max-width:50%}
 .ev .chips.top{margin-bottom:6px}
 .ev .meta{align-items:center}
+/* у стрічці праворуч лише черга вказівок */
+.side.feedside #stack,.side.feedside .sh .lbl{display:none}
+.side.feedside .sh{justify-content:flex-end}
+/* пункти пульта з'являються під кнопкою «Пульт» */
+.rail .rl .lens{animation:none}
+.rail .rl .sep~.lens{animation:railin .2s ease-out}
+@keyframes railin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rail .rl .sep~.lens{animation:none}}
+.side.feedside #chatup{margin-top:auto}
