@@ -6,7 +6,7 @@
   var SB_KEY = "sb_publishable_l-bNL9KmvjyR_-HC3Ey9oQ_kOmMUdR3";
   var sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 
-  var D = { me: null, snap: null, feed: [], day: 0, cmds: [], runs: [], advice: [], ftext: [], flink: [] };
+  var D = { feedReady: false, me: null, snap: null, feed: [], day: 0, cmds: [], runs: [], advice: [], ftext: [], flink: [] };
   var fns = [];
   function emit(what) { fns.forEach(function (f) { try { f(what); } catch (e) { console.error(e); } }); }
   var auth = { on: {} };
@@ -30,7 +30,7 @@
       D.snap = s; emit("snapshot");
     });
   }
-  function loadFeed() { return sb.from("feed_view").select("*").order("last_at", { ascending: false }).then(function (r) { D.feed = chk(r); emit("feed"); }); }
+  function loadFeed() { return sb.from("feed_view").select("*").order("last_at", { ascending: false }).then(function (r) { D.feed = chk(r); D.feedReady = true; emit("feed"); }); }
   function loadDay() { return sb.from("feed_day").select("handled").eq("day", today()).maybeSingle().then(function (r) { D.day = (r.data && r.data.handled) || 0; emit("feed"); }); }
   function loadCmds() {
     return sb.from("command").select("*").in("state", ["new", "plan", "confirmed"]).order("created_at").then(function (r) { D.cmds = chk(r); emit("commands"); emit("focus"); });
@@ -184,6 +184,7 @@
 
     /* стрічка */
     feed: function () { return D.feed; },
+    feedReady: function () { return D.feedReady; },
     feedDay: function () { return D.day; },
     feedDone: function (id) { D.feed = D.feed.filter(function (f) { return f.id !== id; }); emit("feed"); return sb.from("feed_item").delete().eq("id", id).then(chk); },
     feedTrash: function (id) { return sb.from("feed_item").update({ state: "trash", state_at: new Date().toISOString() }).eq("id", id).then(function (r) { chk(r); return loadFeed(); }); },

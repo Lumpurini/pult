@@ -363,3 +363,45 @@ body.lb .ev.foc{background:#3c8a62;color:#f2faf5}
 body.lb .fh .t small,body.lb .feed .grp small{color:#1d6b65}
 body.lb .fdone .big{background:#1f3132}
 body.lb .ev .ib{background:#1b2c2d}
+/* ===== Шліфування за правилами Impeccable (21.12.2026) ===== */
+:root{--focus:#2f6e4b;--focus-ink:#f2faf5;--focus-sub:#cfe8da}
+/* фокус одним приглушеним зеленим скрізь, світлий текст (контраст ≥ 4.5) */
+.pl.foc,.pl.foc:hover,body.s2 .pl.foc,body.s2 .pl.foc:hover,.tk.foc,body.s2 .tk.foc,.ev.foc,body.lb .ev.foc{background:var(--focus);border-color:var(--focus);color:var(--focus-ink)}
+.pl.foc .pn,.pl.foc .pw,.pl.foc .pd,.pl.foc .pf,.tk.foc .tt,.tk.foc .tr2,.tk.foc .td,.tk.foc .td.lt{color:var(--focus-ink)}
+.pl.foc .pw,.pl.foc .pd,.tk.foc .tr2{color:var(--focus-sub)}
+.pl.foc .pf{border-top-color:rgba(242,250,245,.25)}
+.pl.foc .pf .lt,.tk.foc .td.lt{color:#ffc2b8}
+.pl .fbig{color:var(--focus-ink)}
+.tk.foc .fq.on{background:var(--focus-ink);border-color:var(--focus-ink);color:var(--focus)}
+.ev.foc .meta,.ev.foc .quote,.ev.foc .meta .au{color:var(--focus-sub)}
+.ev.foc .meta .au{color:var(--focus-ink)}
+/* без смужки збоку заокругленої картки: повна рамка або тло */
+.pop button{border-left:0}
+.pop button.sel{background:color-mix(in srgb,var(--accf) 22%,var(--card))}
+.qp{border-left:0;border:1px solid color-mix(in srgb,var(--data) 40%,var(--line));border-radius:4px}
+.win .cm{border-left:0;padding:8px 10px;background:var(--soft);border-radius:4px}
+/* нова подія: рамка замість ореолу */
+.ev.glow{box-shadow:none;border-color:var(--accf)}
+/* контраст */
+.me .av{background:#2b6cd8}
+body.lb #chatup{color:#172526}
+body.lb #chatup b{background:#172526}
+/* поверхні браузера в кольорах пульта */
+::selection{background:color-mix(in srgb,var(--data) 45%,transparent);color:inherit}
+textarea,input{caret-color:var(--accf)}
+*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+/* стан завантаження стрічки */
+.fload{margin:auto;color:var(--mute);display:flex;align-items:center;gap:10px}
+/* менше руху для тих, хто його вимкнув у системі: стан міняється, без польотів */
+@media (prefers-reduced-motion:reduce){
+  .ev,.ev.in,.ev.out,.qi,.pop,.flash .pl,.flash .tk,.flash .lensbar,.flash .strip{animation:none!important;transition:opacity .15s!important;transform:none!important}
+  .fh .live .dot,.lens.ping i,.dots i,#sync.busy svg{animation:none!important}
+}
+/* «Де я стою»: без надпису над назвою; тип шару — у рядку під назвою */
+.here .hk{align-items:flex-start;gap:8px;font-size:inherit;font-weight:inherit;color:inherit}
+.here .hk .hn{flex:1;min-width:0}
+/* світлий фон: темні картки стрічки тримають кольори темної теми */
+body.lb .ev,body.lb .waitbox{--data:#8fd3cd;--acc:#f4a27d;--soft:#29403f;--line:#34504f;--card:#1f3132;--panel:#1b2c2d}
+body.lb .main:not(.feedm) .grp{filter:brightness(.55) saturate(1.3)}
+body.lb .feed .grp{color:#3d4f4e}
+body.lb .ev .ib.seen{background:#8fd3cd;border-color:#8fd3cd;color:#10201f}body.lb .ev.foc .ib.seen{background:#10201f;color:#8fd3cd}

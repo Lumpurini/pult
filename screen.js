@@ -318,9 +318,8 @@ function drawStack(){
       var b=el("button","crumb");b.type="button";b.style.setProperty("--c",it.col);b.appendChild(el("span",null,it.name));b.appendChild(el("small",null,it.kind));b.onclick=it.go;st.appendChild(b);return;
     }
     var h=el("div","here");h.style.setProperty("--c",it.col);h.setAttribute("data-t",it.type+"|"+it.id);
-    var k=el("div","hk");k.appendChild(el("span",null,it.kind));k.appendChild(micBtn({type:it.type,id:it.id},it.name));h.appendChild(k);
-    h.appendChild(el("div","hn",it.name));
-    h.appendChild(el("div","hw",it.who));
+    var k=el("div","hk");k.appendChild(el("div","hn",it.name));k.appendChild(micBtn({type:it.type,id:it.id},it.name));h.appendChild(k);
+    h.appendChild(el("div","hw",it.kind+" · "+it.who));
     if(it.desc)h.appendChild(el("div","hd",it.desc));
     st.appendChild(h);
   });
@@ -983,14 +982,17 @@ function drawFeed(main){
   var nw=by("new"),lt=by("later"),tr=by("trash"),list=FD.tab==="new"?nw:FD.tab==="later"?lt:tr;
   var hd=el("div","fh"),live=el("span","live");live.appendChild(el("span","dot"));live.appendChild(document.createTextNode("Події"));live.title="Стрічка подій: оновлюється сама";hd.appendChild(live);
   [["new","Нові",nw.length,0],["later","Відкладені",lt.length,1],["trash","Кошик",tr.length,0]].forEach(function(t){
-    var b=el("button","t"+(FD.tab===t[0]?" sel":""));b.type="button";b.appendChild(document.createTextNode(t[1]));
-    if(t[3]){if(t[2])b.appendChild(el("span","hot",String(t[2])));}else b.appendChild(el("small",null,String(t[2])));
+    var b=el("button","t"+(FD.tab===t[0]?" sel":""));b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",FD.tab===t[0]?"true":"false");b.appendChild(document.createTextNode(t[1]));
+    if(t[3]){if(t[2]){var ho=el("span","hot",String(t[2]));ho.setAttribute("aria-label",plur(t[2],"відкладена подія","відкладені події","відкладених подій"));b.appendChild(ho);}}else b.appendChild(el("small",null,String(t[2])));
     b.onclick=function(){FD.tab=t[0];render();};hd.appendChild(b);
   });
   var n=0;try{n=window.pult.feedDay()||0;}catch(e){}
   var pg=el("span","prog","Розібрано "+n+" з "+(n+nw.length)),bar=el("i"),fill=el("b");fill.style.width=(n/Math.max(1,n+nw.length)*100)+"%";bar.appendChild(fill);pg.appendChild(bar);hd.appendChild(pg);
+  hd.setAttribute("role","tablist");hd.setAttribute("aria-label","Стрічка подій");
   main.appendChild(hd);
   var f=el("div","feed");f.id="feed";main.appendChild(f);
+  var ready=true;try{if(window.pult.feedReady)ready=!!window.pult.feedReady();}catch(e){}
+  if(!ready){var ld=el("div","fload");ld.innerHTML='<span class="dots"><i></i><i></i><i></i></span>';ld.appendChild(document.createTextNode("Завантажую події"));f.appendChild(ld);return;}
   if(!list.length){fdDone(f,lt);FD.fresh={};return;}
   if(FD.tab==="trash")f.appendChild(el("div","binnote","Події в кошику самі зникають через 3 дні. У Notion вони лишаються."));
   FG.forEach(function(g){
