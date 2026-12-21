@@ -848,7 +848,7 @@ IC.bin='<path d="M4 7h16"></path><path d="M9 7V4h6v3"></path><path d="M6 7l1 13h
 IC.spark='<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"></path>';
 
 function fdRows(){try{return window.pult.feed()||[];}catch(e){return [];}}
-function fdKey(id){return String(id||"").replace(/-/g,"").slice(-32);}
+function fdKey(id){var x=String(id||"").split(/[?#]/)[0].replace(/-/g,""),m=x.match(/[0-9a-f]{32}(?=[^0-9a-f]*$)/i);return m?m[0].toLowerCase():x.slice(-32);}
 function fdTask(ev){
   if(!S.snap)return null;var k=fdKey(ev.page_id);
   return S.snap.tasks.filter(function(t){return fdKey(t.id)===k;})[0]||null;
