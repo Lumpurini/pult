@@ -35,6 +35,17 @@
   function loadCmds() {
     return sb.from("command").select("*").in("state", ["new", "plan", "confirmed"]).order("created_at").then(function (r) { D.cmds = chk(r); emit("commands"); emit("focus"); });
   }
+  // журнал вказівок за 24 години (старші сервер видаляє сам)
+  var JST = { "new": "queued", plan: "queued", confirmed: "working", done: "done", error: "failed", rejected: "cancelled" };
+  function loadJournal() {
+    return sb.from("command").select("*").gte("created_at", new Date(Date.now() - 864e5).toISOString()).order("created_at", { ascending: false }).then(function (r) {
+      D.journal = chk(r).map(function (c) {
+        return { id: c.id, text: c.text, kind: c.kind === "voice" ? "voice" : "text", target: c.target || null, created_at: c.created_at, state: JST[c.state] || "queued",
+          result: c.result || null, page_id: c.result_url || null, done_at: c.done_at || null };
+      });
+      emit("journal");
+    });
+  }
   function loadRuns() {
     return Promise.all([
       sb.from("agent_run").select("*").eq("role", "queue").order("asked_at", { ascending: false }).limit(1),
@@ -45,14 +56,14 @@
     return Promise.all([sb.from("focus_text").select("*"), sb.from("focus_link").select("*")])
       .then(function (r) { D.ftext = chk(r[0]); D.flink = chk(r[1]); emit("focus"); });
   }
-  function loadAll() { return Promise.all([loadSnap(), loadFeed(), loadDay(), loadCmds(), loadRuns(), loadFocus()]); }
+  function loadAll() { return Promise.all([loadSnap(), loadFeed(), loadDay(), loadCmds(), loadJournal(), loadRuns(), loadFocus()]); }
 
   var timers = {};
   function soon(name, fn) { clearTimeout(timers[name]); timers[name] = setTimeout(fn, 300); }
   function live() {
     var on = function (t, name, fn) { ch.on("postgres_changes", { event: "*", schema: "public", table: t }, function () { soon(name, fn); }); };
     var ch = sb.channel("pult");
-    on("nrec", "snap", loadSnap); on("feed_item", "feed", loadFeed); on("feed_day", "day", loadDay); on("command", "cmd", loadCmds);
+    on("nrec", "snap", loadSnap); on("feed_item", "feed", loadFeed); on("feed_day", "day", loadDay); on("command", "cmd", function () { loadCmds(); loadJournal(); });
     on("agent_run", "run", loadRuns); on("advice", "run", loadRuns); on("focus_text", "foc", loadFocus); on("focus_link", "foc", loadFocus);
     ch.subscribe();
   }
@@ -122,6 +133,7 @@
     refresh: function () { return loadAll(); },
 
     /* черга */
+    journal: function () { return D.journal || []; },
     commands: function () {
       return D.cmds.map(function (c) { return { id: c.id, text: c.text, kind: c.kind, target: c.target || "air", at: ms(c.created_at), state: c.state }; });
     },
@@ -130,7 +142,7 @@
       return sb.from("command").insert({ person_id: D.me.id, text: text, target: t, kind: kind, source: kind === "voice" ? "voice" : (kind === "drag" ? "drag" : "text"),
         task_ids: t && t.type === "task" ? [id32(t.id)] : [] }).select("id").single().then(function (r) { var d = chk(r); loadCmds(); return d.id; });
     },
-    cancel: function (id) { return sb.from("command").delete().eq("id", id).then(function (r) { chk(r); return loadCmds(); }); },
+    cancel: function (id) { return sb.from("command").update({ state: "rejected" }).eq("id", id).then(function (r) { chk(r); return loadCmds(); }); }, // лишається в журналі на добу
     toQueue: function (o) {
       return sb.from("command").insert({ person_id: D.me.id, text: o.text, task_ids: (o.task_ids || []).map(id32).filter(Boolean), feed_id: o.feed_id || null, source: o.source || "advice", kind: "text" })
         .select("id").single().then(function (r) { var d = chk(r); loadCmds(); return d.id; });
