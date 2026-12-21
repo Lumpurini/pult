@@ -885,6 +885,23 @@ function fdHead(ev){
   if(ch.length===1)return null;
   return "Задачу змінено";
 }
+var FK={new:"Нова задача",comment:"Коментар",due:"Термін",resp:"Відповідальний",status:"Статус",other:"Зміна"};
+function fdChip(kind,label,val){var x=el("span","chip k-"+kind);x.appendChild(el("b",null,label));if(val)x.appendChild(el("span",null,val));return x;}
+function fdChips(ev){
+  var ch=ev.changes||[],out=[];
+  if(ev.event==="created")return [fdChip("new","Нова задача")];
+  if(ev.event==="comment")return [fdChip("comment","Новий коментар")];
+  if(ev.event==="deleted")return [fdChip("other","Видалено")];
+  if(ev.event==="restored")return [fdChip("other","Відновлено")];
+  if(ev.event==="moved")return [fdChip("other","Переміщено")];
+  ch.forEach(function(c){
+    var k=c.field==="due"?"due":c.field==="resp"?"resp":c.field==="status"?"status":"other";
+    if(c.field==="content")out.push(fdChip("other","Опис змінено"));
+    else out.push(fdChip(k,FL[c.field]||c.field,fdVal(c.field,c.old)+" → "+fdVal(c.field,c.new)));
+  });
+  if(!out.length)out.push(fdChip("other","Змінено"));
+  return out;
+}
 function fdAdvice(ev){try{return window.pult.advice(ev.id)||null;}catch(e){return null;}}
 function fdLeave(node,fn,side){
   node.classList.add("out");if(side)node.classList.add("down");
@@ -901,15 +918,15 @@ function fdCard(ev){
   var foc=!!ev.focus,c=el("div","ev"+(foc?" foc":"")+(FD.tab==="trash"?" trash":"")+(FD.fresh[ev.id]?" in glow":""));
   c.style.setProperty("--c",fdCol(ev));
   var l=el("div","l"),sq=el("span","sq");l.appendChild(sq);if(foc)l.appendChild(ftarget(20,"ft"));c.appendChild(l);
-  var m=el("div","evm"),h=fdHead(ev),ch=ev.changes||[];
-  var w=el("div","what");
-  if(h)w.textContent=h;else if(ch[0])w.appendChild(fdChange(ch[0]));
-  m.appendChild(w);
-  if(h&&ch.length&&ev.event!=="comment"){var ul=el("ul","chg");ch.forEach(function(x){var li=el("li");li.appendChild(fdChange(x));ul.appendChild(li);});m.appendChild(ul);}
-  m.appendChild(el("div","task",ev.title||"Без назви"));
-  if(ev.comment)m.appendChild(el("div","quote",ev.event==="comment"?"«"+ev.comment+"»":ev.comment));
-  var meta=el("div","meta");fdWhere(ev).concat([fdTime(ev.last_at)]).forEach(function(x){if(x)meta.appendChild(el("span",null,x));});
-  if(ev.author_name){var au=el("span","au",ev.author_name);meta.insertBefore(au,meta.firstChild);}
+  var m=el("div","evm"),V="b";
+  var tt=el("div","what",ev.title||"Без назви"),chips=fdChips(ev);
+  if(V==="b"){var tr=el("div","trow");tr.appendChild(tt);var cb=el("div","chips");chips.forEach(function(x){cb.appendChild(x);});tr.appendChild(cb);m.appendChild(tr);}
+  else if(V==="c"){var cb2=el("div","chips top");chips.forEach(function(x){cb2.appendChild(x);});m.appendChild(cb2);m.appendChild(tt);}
+  else m.appendChild(tt);
+  var meta=el("div","meta");
+  if(V==="a")chips.forEach(function(x){meta.appendChild(x);});
+  if(ev.author_name)meta.appendChild(el("span","au",ev.author_name));
+  fdWhere(ev).concat([fdTime(ev.last_at)]).forEach(function(x){if(x)meta.appendChild(el("span",null,x));});
   var foot=el("div","foot");foot.appendChild(meta);m.appendChild(foot);c.appendChild(m);
   var a=el("div","acts"),adv=fdAdvice(ev),ast=adv&&adv.state;
   var openN=function(){window.open("https://app.notion.com/p/"+fdKey(ev.page_id),"_blank");FD.seen[ev.id]=1;try{window.pult.feedOpened(ev.id);}catch(e){}nb.classList.add("seen");nb.title="Ви вже відкривали в Notion";};
@@ -930,6 +947,7 @@ function fdCard(ev){
     };
     a.appendChild(ab);
     a.appendChild(micBtn({type:"task",id:(fdTask(ev)||{}).id||ev.page_id},ev.title));
+    a.appendChild(ibtn("doc","Опис і коментарі",function(){var t=fdTask(ev);if(t)openModal({kind:"task",id:t.id});else msg("Цієї задачі немає в копії пульта, відкрийте її в Notion");}));
     a.appendChild(nb);
     if(FD.tab==="new")a.appendChild(ibtn("later","Відкласти",fdAct(function(id){return window.pult.feedLater(id);},ev,c)));
     else a.appendChild(ibtn("back","Повернути в нові",fdAct(function(id){return window.pult.feedBack(id);},ev,c)));
