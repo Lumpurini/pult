@@ -1045,7 +1045,7 @@ function fdRailTop(rail){
   var mk=function(on,icon,cap,label,fn){var b=el("button","lens"+(on?" on":""));b.type="button";b.title=label;b.setAttribute("aria-label",label);var i=el("i");i.appendChild(svg(icon,18));b.appendChild(i);b.appendChild(el("span",null,cap));b.onclick=function(e){e.stopPropagation();fn();};rail.appendChild(b);return b;};
   FD.cnt=fdCounts();
   var eb=mk(!!U.feed,"bell","Стрічка","Стрічка подій",function(){U.feed=true;render();});eb.id="evb";
-  var nn=fdNew().length;if(nn){eb.firstChild.appendChild(fdBadge(nn,plur(nn,"нерозібрана подія","нерозібрані події","нерозібраних подій")));eb.setAttribute("aria-label","Стрічка подій, нерозібраних: "+nn);}
+  var nn=fdNew().length;fdFav(nn);if(nn){eb.firstChild.appendChild(fdBadge(nn,plur(nn,"нерозібрана подія","нерозібрані події","нерозібраних подій")));eb.setAttribute("aria-label","Стрічка подій, нерозібраних: "+nn);}
   if(FD.ping){eb.classList.add("ping");FD.ping=false;}
   mk(!U.feed,"grid","Пульт","Пульт: контури, напрями, задачі",function(){U.feed=false;render();});
   if(!U.feed)rail.appendChild(el("div","sep"));
@@ -1174,6 +1174,17 @@ function drawJournal(){
     }
     j.appendChild(it);
   });
+}
+
+/* значок вкладки: червона крапка й число в назві, коли є нерозібрані */
+var FAVSVG="<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#14b86a\"/><g fill=\"#fff\"><rect x=\"12\" y=\"12\" width=\"17\" height=\"17\" rx=\"3.5\"/><rect x=\"35\" y=\"12\" width=\"17\" height=\"17\" rx=\"3.5\"/><rect x=\"12\" y=\"35\" width=\"17\" height=\"17\" rx=\"3.5\"/><rect x=\"35\" y=\"35\" width=\"17\" height=\"17\" rx=\"3.5\" fill=\"#172526\"/></g></svg>";
+function fdFav(n){
+  if(fdFav.n===n)return;fdFav.n=n;
+  document.title=(n?"("+(n>99?"99+":n)+") ":"")+"Пульт управління";
+  var src=n?FAVSVG.replace("</svg>",'<circle cx="50" cy="14" r="13" fill="#e5242b" stroke="#fff" stroke-width="4"/></svg>'):FAVSVG;
+  var l=document.getElementById("favlink");
+  if(!l){l=document.createElement("link");l.id="favlink";l.rel="icon";l.type="image/svg+xml";document.head.appendChild(l);}
+  l.href="data:image/svg+xml,"+encodeURIComponent(src);
 }
 
 function fdPoke(what){if(what==="feed")FD.ping=!U.feed;if(S.snap)render();}
