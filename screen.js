@@ -907,7 +907,7 @@ function fdCard(ev){
   m.appendChild(w);
   if(h&&ch.length&&ev.event!=="comment"){var ul=el("ul","chg");ch.forEach(function(x){var li=el("li");li.appendChild(fdChange(x));ul.appendChild(li);});m.appendChild(ul);}
   m.appendChild(el("div","task",ev.title||"Без назви"));
-  if(ev.comment)m.appendChild(el("div","quote","«"+ev.comment+"»"));
+  if(ev.comment)m.appendChild(el("div","quote",ev.event==="comment"?"«"+ev.comment+"»":ev.comment));
   var meta=el("div","meta");fdWhere(ev).concat([fdTime(ev.last_at)]).forEach(function(x){if(x)meta.appendChild(el("span",null,x));});
   if(ev.author_name){var au=el("span","au",ev.author_name);meta.insertBefore(au,meta.firstChild);}
   var foot=el("div","foot");foot.appendChild(meta);m.appendChild(foot);c.appendChild(m);
