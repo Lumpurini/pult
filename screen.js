@@ -1182,9 +1182,20 @@ function fdFav(n){
   if(fdFav.n===n)return;fdFav.n=n;
   document.title=(n?"("+(n>99?"99+":n)+") ":"")+"Пульт управління";
   var src=n?FAVSVG.replace("</svg>",'<circle cx="50" cy="14" r="13" fill="#e5242b" stroke="#fff" stroke-width="4"/></svg>'):FAVSVG;
-  var l=document.getElementById("favlink");
-  if(!l){l=document.createElement("link");l.id="favlink";l.rel="icon";l.type="image/svg+xml";document.head.appendChild(l);}
-  l.href="data:image/svg+xml,"+encodeURIComponent(src);
+  var put=function(href,type){
+    /* Chrome не перечитує змінений href: прибираємо старі значки й додаємо новий */
+    Array.prototype.forEach.call(document.querySelectorAll('link[rel~="icon"]'),function(l){l.parentNode.removeChild(l);});
+    var l=document.createElement("link");l.id="favlink";l.rel="icon";l.type=type;l.href=href;document.head.appendChild(l);
+  };
+  var svgUrl="data:image/svg+xml,"+encodeURIComponent(src);
+  var img=new Image();
+  img.onload=function(){
+    try{var c=document.createElement("canvas");c.width=c.height=64;c.getContext("2d").drawImage(img,0,0,64,64);
+      if(fdFav.n===n)put(c.toDataURL("image/png"),"image/png");}
+    catch(e){put(svgUrl,"image/svg+xml");}
+  };
+  img.onerror=function(){put(svgUrl,"image/svg+xml");};
+  img.src=svgUrl;
 }
 
 function fdPoke(what){if(what==="feed")FD.ping=!U.feed;if(S.snap)render();}
