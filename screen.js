@@ -1063,7 +1063,7 @@ function fdMe(){
   var me={};try{me=window.pult.me()||{};}catch(e){}
   var b=$("mebtn");
   if(!b){b=el("button","me");b.id="mebtn";b.type="button";b.appendChild(el("span","av"));b.appendChild(el("span","nm"));box.appendChild(b);
-    b.onclick=function(e){e.stopPropagation();var m={};try{m=window.pult.me()||{};}catch(x){}openPop(b,"",[{text:"Вийти",sub:m.name||"",fn:function(){try{window.pult.signOut();}catch(x){}}}]);};}
+    b.onclick=function(e){e.stopPropagation();var m={};try{m=window.pult.me()||{};}catch(x){}openPop(b,"",[{text:"Підключити своїх агентів",sub:"ключі агентів",fn:function(){window.open("connect.html","_blank");}},{text:"Вийти",sub:m.name||"",fn:function(){try{window.pult.signOut();}catch(x){}}}]);};}
   b.title=(me.name||"")+" · вийти";b.firstChild.textContent=initials(me.name)||"?";b.lastChild.textContent=me.name||"";
 }
 
@@ -1253,7 +1253,7 @@ function drawFan(){
   b.appendChild(modes);
   var thinking=st&&st.state==="thinking";
   var run=el("button","go",thinking?"Аналізую…":(st&&st.state==="ready"&&st.mode===FAN.mode?"Зробити заново":"Почати аналіз"));run.type="button";run.disabled=thinking;
-  run.onclick=function(){Promise.resolve().then(function(){return window.pult.focusAnalysis(sc,FAN.mode);}).then(drawFan,function(e){msg("Аналіз не запущено. "+((e&&e.message)||""),true);drawFan();});setTimeout(drawFan,30);};
+  run.onclick=function(){Promise.resolve().then(function(){return window.pult.focusAnalysis(sc,FAN.mode);}).then(drawFan,function(e){msg(e&&e.code==="no_agent"?"Агент-аналітик ще не підключений.":"Аналіз не запущено. "+((e&&e.message)||""),true);drawFan();});setTimeout(drawFan,30);};
   var bt=el("div","wbtn");bt.appendChild(run);b.appendChild(bt);
   if(thinking)b.appendChild(el("div","fanwait","Радник читає фокуси, задачі й останні повідомлення в Slack. Зазвичай 1–3 хвилини, вікно можна закрити."));
   else if(st&&st.state==="error")b.appendChild(el("div","fanerr","Не вийшло: "+(st.error||"невідома помилка")));

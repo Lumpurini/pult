@@ -67,7 +67,10 @@
     var isC = D.snap && D.snap.contours.some(function (c) { return c.id === x; });
     return { type: isC ? "contour" : "direction", id: x };
   }
-  function loadAll() { return Promise.all([loadSnap(), loadFeed(), loadDay(), loadCmds(), loadJournal(), loadRuns(), loadFocus(), loadAnalysis()]); }
+  function loadAgents() {
+    return call("agent-connect", { op: "list" }).then(function (j) { D.agents = (j.agents || []).map(function (a) { return a.role; }); emit("agents"); }).catch(function () { D.agents = []; });
+  }
+  function loadAll() { return Promise.all([loadAgents(), loadSnap(), loadFeed(), loadDay(), loadCmds(), loadJournal(), loadRuns(), loadFocus(), loadAnalysis()]); }
 
   var timers = {};
   function soon(name, fn) { clearTimeout(timers[name]); timers[name] = setTimeout(fn, 300); }
@@ -210,6 +213,7 @@
       var sc = scopeOf(scope);
       return call("agent-wake", { role: "analyst", scope: sc, mode: mode === "agenda" ? "agenda" : "summary" }).then(function (j) { loadAnalysis(); return j; });
     },
+    hasAgent: function (role) { return (D.agents || []).indexOf(role) >= 0; }, // "queue" | "advisor" | "analyst"
     focusAnalysisState: function (scope) {
       var sc = scopeOf(scope);
       var a = (D.analysis || []).filter(function (x) { return x.scope_type === sc.type && x.scope_id === sc.id; })[0];
