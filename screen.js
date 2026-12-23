@@ -233,8 +233,9 @@ function openPop(anchor,title,items,seg){
   });
   p.appendChild(box);
   var left=r.right+8,top=Math.max(52,r.top-8);
-  if(left+264>window.innerWidth)left=Math.max(8,r.left-268);
-  box.style.left=left+"px";box.style.top=top+"px";
+  box.style.left="0px";box.style.top=top+"px";var bw=box.getBoundingClientRect().width;
+  if(left+bw>window.innerWidth-8)left=r.left-bw-8;if(left<8)left=Math.max(8,window.innerWidth-8-bw);
+  box.style.left=left+"px";
   var h=box.getBoundingClientRect().height;
   if(top+h>window.innerHeight-8)box.style.top=Math.max(8,window.innerHeight-8-h)+"px";
 }
@@ -384,7 +385,7 @@ function drawAgent(){
   else if(st==="error"){line("Агент: "+(a.note||"помилка"));box.className="ainfo err";}
   else if(st==="done"){
     var bad=(a.report||[]).filter(function(r){return !r.ok;});
-    line(bad.length?"Готово, крім:":"Готово");
+    line(bad.length?"Готово, крім:":"Готово");fdDoneClose(a,bad.length);
     bad.forEach(function(r){
       var row=el("div","ar");row.appendChild(el("b",null,r.ok?"✓":"✗"));row.appendChild(el("span",null,r.text||""));
       if(r.url&&String(r.url).indexOf("https://")===0){var l=el("a","nl","N");l.href=r.url;l.target="_blank";l.rel="noopener";l.title="Відкрити в Notion";l.setAttribute("aria-label","Відкрити в Notion");row.appendChild(l);}
@@ -1455,6 +1456,14 @@ window.addEventListener("beforeunload",function(e){
   var n=0;try{n=window.pult.commands().length;}catch(x){}
   if(n>0){e.preventDefault();e.returnValue="У черзі "+n+" не розібраних вказівок";return e.returnValue;}
 });
+/* агент усе виконав без помилок: колонка сама від'їжджає */
+var FD_DONE=null;
+function fdDoneClose(a,bad){
+  if(bad||FD_DONE===a.at)return;
+  var first=FD_DONE===null;FD_DONE=a.at;
+  if(first&&Date.now()-FD_T0<5000)return; /* старий результат при відкритті */
+  setTimeout(function(){if(U.rec)return;var t=$("cmdtxt");if(t&&t.value.trim())return;setChat(false);fdToast("Агент черги: готово");},1800);
+}
 
 function fdPoke(what){if(what==="feed")FD.ping=!U.feed;if(what==="analysis"){if(FAN.open)drawFan();var fb=document.querySelector(".fchip.fan");if(fb){var st=fanState(fanScope());fb.classList.toggle("busy",!!(st&&st.state==="thinking"));}return;}if(S.snap)render();}
 window.__fdpoke=fdPoke;
