@@ -25,7 +25,9 @@
         s[key[x.kind]].push(x.data);
         if (x.kind === "person") ((x.props && x.props["Користувач Notion"]) || []).forEach(function (u) { s.names["user://" + u] = x.data.name; s.pids["user://" + u] = x.data.id; });
       });
-      s.people = s.people.filter(function (p) { return p.typ === "Співробітник" || p.typ === "Засновник"; });
+      // не з команди Lumpurini — у пульті не показуємо (рішення Ігоря 23.12.2026); у Notion лишається
+      var HIDE = { "https://app.notion.com/p/3fbfc4eece9e819699ffcb81596b5d48": 1 };
+      s.people = s.people.filter(function (p) { return (p.typ === "Співробітник" || p.typ === "Засновник") && !HIDE[p.id]; });
       s.syncedAt = Date.now();
       D.snap = s; emit("snapshot");
     });
