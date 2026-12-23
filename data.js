@@ -132,12 +132,19 @@
     for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
     return null;
   }
-  function markCmd(id, on, focusText) {
-    var r = recById(id), name = r ? (r.title || r.name || "") : "";
-    var text = (on ? "Постав позначку «Фокус»" : "Зніми позначку «Фокус»") + (name ? ": " + name : "") + (focusText ? "\nФокус: " + focusText : "");
-    var type = (D.snap && D.snap.tasks.some(function (t) { return t.id === id; })) ? "task" : "item";
-    return sb.from("command").insert({ person_id: D.me.id, text: text, target: { type: type, id: id }, kind: "mark", source: "mark", task_ids: type === "task" ? [id32(id)] : [] }).then(chk);
+  // позначку «Фокус» у Notion ставить сервер пульта одразу (з 23.12.2026), агент для цього не потрібен
+  var pending = {};
+  function markNow(items) {
+    items = items.filter(function (x) { return x && x.id; });
+    if (!items.length) return Promise.resolve({ ok: true, results: [] });
+    items.forEach(function (x) { pending[x.id] = 1; }); emit("focus");
+    return call("focus-mark", { items: items }).then(function (j) {
+      (j.results || []).forEach(function (r) { var rec = recById(r.id); if (rec && r.ok && !r.skipped) rec.focus = r.focus; });
+      return j;
+    }).finally(function () { items.forEach(function (x) { delete pending[x.id]; }); emit("snapshot"); emit("focus"); });
   }
+  function linksOf(id) { return D.flink.filter(function (l) { return l.item_id === id; }); }
+
 
   /* ---------- Публічний інтерфейс ---------- */
   window.pult = {
@@ -182,32 +189,85 @@
 
     /* фокус */
     inFocus: function (id) { var r = recById(id); return !!(r && r.focus); },
-    markPending: function (id) { return D.cmds.some(function (c) { return c.kind === "mark" && c.target && c.target.id === id; }); },
+    markPending: function (id) { return !!pending[id]; },
     focuses: function (layer) {
       return D.ftext.filter(function (f) { return f.layer === layer; }).sort(function (a, b) { return a.ord - b.ord; })
         .map(function (f) { return { id: fid(f.layer, f.ord), layer: f.layer, order: f.ord, text: f.text }; });
     },
+    // текст фокуса; порожній текст знімає фокус і каскадом відв'язує все, що до нього вело.
+    // Галочка в Notion знімається лише з того, що більше не веде до жодного фокуса.
     setFocus: function (layer, order, text) {
-      var q = text ? sb.from("focus_text").upsert({ layer: layer, ord: order, text: text, by_person: D.me.id, updated_at: new Date().toISOString() })
-                   : sb.from("focus_text").delete().eq("layer", layer).eq("ord", order);
-      return q.then(function (r) { chk(r); return loadFocus(); });
+      if (text) return sb.from("focus_text").upsert({ layer: layer, ord: order, text: text, by_person: D.me.id, updated_at: new Date().toISOString() })
+        .then(function (r) { chk(r); return loadFocus(); }).then(function () { return { ok: true, done: true }; });
+      var gone = D.flink.filter(function (l) { return l.focus_layer === layer && l.focus_ord === order; }).map(function (l) { return l.item_id; });
+      var off = gone.filter(function (id) { return !linksOf(id).some(function (l) { return !(l.focus_layer === layer && l.focus_ord === order); }); });
+      return sb.from("focus_link").delete().eq("focus_layer", layer).eq("focus_ord", order).then(chk)
+        .then(function () { return sb.from("focus_text").delete().eq("layer", layer).eq("ord", order).then(chk); })
+        .then(function () { return markNow(off.filter(function (id) { var r = recById(id); return r && r.focus; }).map(function (id) { return { id: id, on: false }; })); })
+        .then(function (j) { return loadFocus().then(function () { return { ok: j.ok !== false, done: true, unlinked: gone.length, unmarked: off.length, why: j.why }; }); });
     },
+    // скільки записів відв'яжеться і скільки втратить галочку, якщо зняти цей фокус (для питання «Зняти також з N…»)
+    focusUnlinkCount: function (focusId) {
+      var p = String(focusId).lastIndexOf("#"), layer = focusId.slice(0, p), ord = Number(focusId.slice(p + 1));
+      var gone = D.flink.filter(function (l) { return l.focus_layer === layer && l.focus_ord === ord; }).map(function (l) { return l.item_id; });
+      var off = gone.filter(function (id) { return !linksOf(id).some(function (l) { return !(l.focus_layer === layer && l.focus_ord === ord); }); });
+      return { links: gone.length, unmark: off.length };
+    },
+    // до яких фокусів може вести запис: задача — фокус її напряму і фокус контуру цього напряму;
+    // напрям, ініціатива, вузол — фокус контуру (і напряму для ініціатив/вузлів/автоматизацій); контур і напрям — фокуси компанії.
+    // Рівень без тексту фокуса повертається з missing:true, щоб екран запропонував його задати.
+    focusTargets: function (id) {
+      var s = D.snap; if (!s) return [];
+      var r = recById(id); if (!r) return [];
+      var dirOf = function (u) { return s.directions.filter(function (d) { return d.id === u; })[0]; };
+      var name = function (u) { var x = recById(u); return x ? (x.name || x.title) : u; };
+      var levels = [];
+      var kind = s.tasks.indexOf(r) >= 0 ? "task" : s.directions.indexOf(r) >= 0 ? "direction" : s.contours.indexOf(r) >= 0 ? "contour"
+        : s.initiatives.indexOf(r) >= 0 ? "initiative" : s.nodes.indexOf(r) >= 0 ? "node" : "auto";
+      var dirs = (r.dirs || []).map(dirOf).filter(Boolean);
+      if (kind === "task" || kind === "initiative" || kind === "node" || kind === "auto") {
+        dirs.forEach(function (d) { levels.push({ layer: d.id, type: "direction" }); });
+        if (kind !== "auto") {
+          var cs = dirs.map(function (d) { return d.contour; }).concat(r.contours || []).filter(Boolean);
+          cs.filter(function (c, i) { return cs.indexOf(c) === i; }).forEach(function (c) { levels.push({ layer: c, type: "contour" }); });
+        }
+      }
+      if (kind === "direction" || kind === "contour") levels.push({ layer: "company", type: "company" });
+      if (kind === "direction" && r.contour) levels.unshift({ layer: r.contour, type: "contour" });
+      var out = [];
+      levels.forEach(function (lv) {
+        var fs = D.ftext.filter(function (f) { return f.layer === lv.layer; }).sort(function (a, b) { return a.ord - b.ord; });
+        var ln = lv.layer === "company" ? "Компанія" : name(lv.layer);
+        if (!fs.length) out.push({ id: null, layer: lv.layer, type: lv.type, layer_name: ln, missing: true });
+        fs.forEach(function (f) { out.push({ id: fid(f.layer, f.ord), layer: f.layer, type: lv.type, layer_name: ln, order: f.ord, text: f.text, linked: linksOf(id).some(function (l) { return l.focus_layer === f.layer && l.focus_ord === f.ord; }) }); });
+      });
+      return out;
+    },
+    // прив'язати / відв'язати запис від фокуса; галочку в Notion сервер ставить одразу.
+    // Відповідь: { ok, done:true, focus: стоїть галочка чи ні, why }
     linkFocus: function (id, focusId, on) {
       var p = String(focusId).lastIndexOf("#"), layer = focusId.slice(0, p), ord = Number(focusId.slice(p + 1));
-      var f = D.ftext.filter(function (x) { return x.layer === layer && x.ord === ord; })[0];
       var q = on ? sb.from("focus_link").upsert({ item_id: id, focus_layer: layer, focus_ord: ord, by_person: D.me.id })
                  : sb.from("focus_link").delete().eq("item_id", id).eq("focus_layer", layer).eq("focus_ord", ord);
       return q.then(function (r) {
         chk(r);
-        var still = D.flink.filter(function (l) { return l.item_id === id && !(l.focus_layer === layer && l.focus_ord === ord); }).length;
+        var still = linksOf(id).filter(function (l) { return !(l.focus_layer === layer && l.focus_ord === ord); }).length;
         var r2 = recById(id), now = !!(r2 && r2.focus);
-        var need = on ? !now : (now && !still);  // позначку в Notion міняє агент через вказівку
-        return (need ? markCmd(id, on, f && f.text) : Promise.resolve()).then(function () { return Promise.all([loadFocus(), loadCmds()]); });
+        var need = on ? !now : (now && !still);
+        return (need ? markNow([{ id: id, on: !!on }]) : Promise.resolve({ ok: true })).then(function (j) {
+          return loadFocus().then(function () { var r3 = recById(id); return { ok: j.ok !== false, done: true, focus: !!(r3 && r3.focus), why: j.why }; });
+        });
       });
     },
-    taskFocus: function (id) { return D.flink.filter(function (l) { return l.item_id === id; }).map(function (l) { return fid(l.focus_layer, l.focus_ord); }); },
+    taskFocus: function (id) { return linksOf(id).map(function (l) { return fid(l.focus_layer, l.focus_ord); }); },
     focusItems: function (focusId) { return D.flink.filter(function (l) { return fid(l.focus_layer, l.focus_ord) === focusId; }).map(function (l) { return l.item_id; }); },
-    mark: function (id, on) { return markCmd(id, !!on).then(loadCmds); },
+    // поставити / зняти галочку напряму; зняття також відв'язує запис від усіх фокусів, до яких він вів
+    mark: function (id, on) {
+      var drop = on ? Promise.resolve() : sb.from("focus_link").delete().eq("item_id", id).then(chk);
+      return drop.then(function () { return markNow([{ id: id, on: !!on }]); }).then(function (j) {
+        return loadFocus().then(function () { var r = recById(id); return { ok: j.ok !== false, done: true, focus: !!(r && r.focus), why: j.why }; });
+      });
+    },
     move: function () { return Promise.reject({ code: "not_ready", message: "Перетягування ще не підключене" }); },
 
     /* аналіз фокусів: mode "summary" (зведення) або "agenda" (порядок денний) */
