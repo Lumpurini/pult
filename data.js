@@ -72,7 +72,13 @@
   function loadAgents() {
     return call("agent-connect", { op: "list" }).then(function (j) { D.agents = (j.agents || []).map(function (a) { return a.role; }); emit("agents"); }).catch(function () { D.agents = []; });
   }
-  function loadAll() { return Promise.all([loadAgents(), loadSnap(), loadFeed(), loadDay(), loadCmds(), loadJournal(), loadRuns(), loadFocus(), loadAnalysis()]); }
+  // тривоги: бачать лише ті, кому відкрито (Ігор, Тетяна); іншим база нічого не віддає
+  function loadAlarms() {
+    if (!D.me || !D.me.alarms) { D.alarms = []; return Promise.resolve(); }
+    return sb.from("alarm").select("*").is("rating", null).order("day", { ascending: false }).order("id").limit(200)
+      .then(function (r) { var seen = {}; D.alarms = chk(r).filter(function (a) { if (seen[a.task_id]) return false; seen[a.task_id] = 1; return true; }); emit("alarms"); });
+  }
+  function loadAll() { return Promise.all([loadAlarms(), loadAgents(), loadSnap(), loadFeed(), loadDay(), loadCmds(), loadJournal(), loadRuns(), loadFocus(), loadAnalysis()]); }
 
   var timers = {};
   function soon(name, fn) { clearTimeout(timers[name]); timers[name] = setTimeout(fn, 300); }
@@ -80,15 +86,15 @@
     var on = function (t, name, fn) { ch.on("postgres_changes", { event: "*", schema: "public", table: t }, function () { soon(name, fn); }); };
     var ch = sb.channel("pult");
     on("nrec", "snap", loadSnap); on("feed_item", "feed", loadFeed); on("feed_day", "day", loadDay); on("command", "cmd", function () { loadCmds(); loadJournal(); });
-    on("agent_run", "run", loadRuns); on("advice", "run", loadRuns); on("focus_text", "foc", loadFocus); on("focus_link", "foc", loadFocus); on("analysis", "an", loadAnalysis);
+    on("agent_run", "run", loadRuns); on("advice", "run", loadRuns); on("focus_text", "foc", loadFocus); on("focus_link", "foc", loadFocus); on("analysis", "an", loadAnalysis); on("alarm", "al", loadAlarms);
     ch.subscribe();
   }
 
   function start() {
     return sb.rpc("me").then(function (r) {
       if (!r.data) { D.me = null; aemit("noaccess"); return; }
-      return sb.from("app_user").select("person_id,name,email").eq("person_id", r.data).single().then(function (u) {
-        D.me = { id: u.data.person_id, name: u.data.name, email: u.data.email };
+      return sb.from("app_user").select("person_id,name,email,alarms").eq("person_id", r.data).single().then(function (u) {
+        D.me = { id: u.data.person_id, name: u.data.name, email: u.data.email, alarms: !!u.data.alarms };
         aemit("me");
         return loadAll().then(live);
       });
@@ -291,6 +297,15 @@
       return a ? { state: a.state, mode: a.mode === "summary" ? "summary_focus" : a.mode, people: a.people || [], text: a.text, proposals: a.proposals || [], at: ms(a.ready_at || a.created_at), error: a.error || null } : null;
     },
 
+
+    /* тривоги: одна оцінка на всіх, без підпису; оцінена тривога зникає зі списку */
+    canAlarms: function () { return !!(D.me && D.me.alarms); },
+    alarms: function () { return (D.alarms || []).map(function (a) { return { id: a.id, task_id: a.task_id, title: a.title, reason: a.reason, day: a.day }; }); },
+    rateAlarm: function (id, rating) { // 0 = не тривога, 1–3 зірки
+      var n = Math.max(0, Math.min(3, Number(rating) || 0));
+      D.alarms = (D.alarms || []).filter(function (a) { return a.id !== id; }); emit("alarms");
+      return sb.from("alarm").update({ rating: n, rated_by: D.me.id, rated_at: new Date().toISOString() }).eq("id", id).then(function (r) { chk(r); return { ok: true }; });
+    },
 
     /* стрічка */
     feed: function () { return D.feed; },
