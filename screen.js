@@ -1476,7 +1476,7 @@ function faRows(){if(!window.pult.alarms)return null;try{if(window.pult.canAlarm
 var FASTAR='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="currentColor"/></svg>';
 var FALAB=["Не тривога","Тримати в полі зору","Розібратися цього тижня","Розібратися зараз"];
 function faCard(a){
-  var ids=a.task_ids||(a.tasks||[]).map(function(x){return x.id;}),tn={};(a.tasks||[]).forEach(function(x){tn[fdKey(x.id)]=x.title;});
+  var ids=a.task_ids||(a.tasks||[]).map(function(x){return x.id;}),tn={};(a.tasks||[]).forEach(function(x){tn[fdKey(x.id)]=x.title?(x.title+(x.closed?" (закрита)":"")):"";});
   var tasks=ids.map(function(id){return {id:id,t:fdTask({page_id:id}),title:tn[fdKey(id)]};});
   var t0=tasks[0]&&tasks[0].t,c=el("div","ev alarm");
   c.style.setProperty("--c",a.agent_stars>=3?"var(--p1)":a.agent_stars===2?"#f0a040":"var(--line)");
