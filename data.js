@@ -209,16 +209,26 @@
     move: function () { return Promise.reject({ code: "not_ready", message: "Перетягування ще не підключене" }); },
 
     /* аналіз фокусів: mode "summary" (зведення) або "agenda" (порядок денний) */
-    focusAnalysis: function (scope, mode) {
-      var sc = scopeOf(scope);
-      return call("agent-wake", { role: "analyst", scope: sc, mode: mode === "agenda" ? "agenda" : "summary" }).then(function (j) { loadAnalysis(); return j; });
+    focusAnalysis: function (scope, mode, opts) {
+      var sc = scopeOf(scope), m = ["summary_focus", "summary_all", "agenda", "meeting"].indexOf(mode) >= 0 ? mode : "summary_focus";
+      var body = { role: "analyst", scope: sc, mode: m };
+      if (m === "meeting") body.people = ((opts && opts.people) || []).slice(0, 3);
+      return call("agent-wake", body).then(function (j) { loadAnalysis(); return j; });
     },
     hasAgent: function (role) { return (D.agents || []).indexOf(role) >= 0; }, // "queue" | "advisor" | "analyst"
-    focusAnalysisState: function (scope) {
-      var sc = scopeOf(scope);
-      var a = (D.analysis || []).filter(function (x) { return x.scope_type === sc.type && x.scope_id === sc.id; })[0];
-      return a ? { state: a.state, mode: a.mode, text: a.text, proposals: a.proposals || [], at: ms(a.ready_at || a.created_at), error: a.error || null } : null;
+    // останній результат для шару; з opts.mode — для цього режиму, для meeting ще й для цього набору людей
+    focusAnalysisState: function (scope, opts) {
+      var sc = scopeOf(scope), m = opts && opts.mode, ppl = ((opts && opts.people) || []).slice().sort().join("|");
+      var a = (D.analysis || []).filter(function (x) {
+        if (x.scope_type !== sc.type || x.scope_id !== sc.id) return false;
+        var xm = x.mode === "summary" ? "summary_focus" : x.mode;
+        if (m && xm !== m) return false;
+        if (m === "meeting" && (x.people || []).slice().sort().join("|") !== ppl) return false;
+        return true;
+      })[0];
+      return a ? { state: a.state, mode: a.mode === "summary" ? "summary_focus" : a.mode, people: a.people || [], text: a.text, proposals: a.proposals || [], at: ms(a.ready_at || a.created_at), error: a.error || null } : null;
     },
+
 
     /* стрічка */
     feed: function () { return D.feed; },
