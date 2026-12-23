@@ -271,9 +271,7 @@ function drawRail(sc){
   var t=svg("clock",19,2.2);t.style.color="var(--p1,#f39489)";
   mk(U.llate,t,"Прострочено",U.llate?"Лінза «Прострочено» увімкнена: показано лише прострочене":"Лінза: лише прострочені задачі",function(){U.llate=!U.llate;U.flash=true;render();});
   var ft=svg("target",19,2.2);ft.style.color="#6fdc9a";
-  mk(!!U.lfoc,ft,U.lfoc==="out"?"Поза фокусом":"Фокус",U.lfoc?"Лінза «Фокус» увімкнена":"Лінза: фокус",function(b){
-    openPop(b,"",[{text:"Усі задачі",sel:!U.lfoc,fn:function(){U.lfoc=null;U.flash=true;render();}},{text:"У фокусі",sub:"ведуть до фокуса",sel:U.lfoc==="in",fn:function(){U.lfoc="in";U.flash=true;render();}},{text:"Поза фокусом",sub:"ще не позначені",sel:U.lfoc==="out",fn:function(){U.lfoc="out";U.flash=true;render();}}]);
-  });
+  mk(!!U.lfoc,ft,"Фокус",U.lfoc?"Лінза «Фокус» увімкнена: показано лише те, що веде до фокусів":"Лінза: лише задачі у фокусі",function(){U.lfoc=U.lfoc?null:"in";U.flash=true;render();});
 }
 
 /* Стопка «Де я стою» */
@@ -1247,10 +1245,11 @@ function drawFan(){
   w.setAttribute("role","dialog");w.setAttribute("aria-modal","true");w.setAttribute("aria-label","Аналіз фокусів");
   scr.onclick=function(e){if(e.target===scr){FAN.open=null;drawFan();}};
   var kind={company:"Компанія",contour:"Контур",direction:"Напрям"}[sc.type];
-  hl.appendChild(el("div","wn","Аналіз фокусів"));hl.appendChild(el("div","wm",kind+" · "+fanName(sc)));
+  var gen={company:"компанії",contour:"контуру",direction:"напряму"}[sc.type],nm=sc.type==="company"?"":" «"+fanName(sc)+"»";
+  hl.appendChild(el("div","wn","Аналіз: "+(sc.type==="company"?"уся компанія":kind.toLowerCase()+" «"+fanName(sc)+"»")));
   h.appendChild(hl);h.appendChild(ibtn("x","Закрити",function(){FAN.open=null;drawFan();}));w.appendChild(h);
   var modes=el("div","fanmodes");modes.setAttribute("role","radiogroup");
-  [["summary","Зведення по фокусах","що з кожним фокусом, де відставання"],["agenda","Порядок денний наради","що обговорити, з ким і в якому порядку"]].forEach(function(m){
+  [["summary","Зведення по фокусах "+gen+nm,"що з кожним фокусом, де відставання"],["agenda","Порядок денний наради "+gen+nm,"що обговорити, з ким і в якому порядку"]].forEach(function(m){
     var o=el("button","fanmode"+(FAN.mode===m[0]?" on":""));o.type="button";o.setAttribute("role","radio");o.setAttribute("aria-checked",FAN.mode===m[0]?"true":"false");
     o.appendChild(el("b",null,m[1]));o.appendChild(el("span",null,m[2]));
     o.onclick=function(){FAN.mode=m[0];drawFan();};modes.appendChild(o);
