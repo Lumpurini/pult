@@ -549,3 +549,22 @@ body:not(.noqa) #noag,.chat.t-say #noag,.chat.t-journal #noag{display:none}
 .pff.none .ft{color:#ffc58f;opacity:.7}
 body.lfoc .pl.dim{opacity:1}
 body.lfoc .pl.dim .pf{opacity:.6}
+
+/* пропозиції: Так / Ні / Змінити + своє рішення */
+.fprops{display:flex;flex-direction:column}
+.fprop{padding:9px 0;border-bottom:1px solid var(--line)}
+.fprop .fpt{font-size:14px;line-height:1.4}
+.fprop.no .fpt{opacity:.5;text-decoration:line-through}
+.fprop.sent .fpt{opacity:.75}
+.fpok{display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-size:12px;font-weight:600;color:#6fdc9a}
+.fprops .qd button.d-yes{border-color:var(--green);color:var(--green)}
+.fprops .qd button.d-yes:hover{background:var(--green);color:var(--bg)}
+.fped{display:flex;gap:6px;align-items:flex-end;margin-top:8px;padding:8px 8px 8px 10px;border:1px solid var(--accf);border-radius:6px;background:color-mix(in srgb,var(--accf) 10%,var(--card))}
+.fped textarea{flex:1;min-height:44px;max-height:140px;resize:vertical;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;line-height:20px;outline:none;padding:0}
+.fped .fpr{display:flex;gap:6px}
+.fped .ib.on{background:var(--p1);border-color:var(--p1);color:var(--bg)}
+.fpown{margin-top:12px}
+.fpown .fpl{font-size:12px;font-weight:700;color:var(--acc);margin-bottom:2px}
+.fpown .fped{border-style:dashed;background:transparent}
+.adv .fprops{margin-top:6px}
+.adv .fprop{border-color:color-mix(in srgb,var(--line) 70%,transparent)}

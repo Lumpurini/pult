@@ -158,7 +158,7 @@
     },
     cancel: function (id) { return sb.from("command").update({ state: "rejected" }).eq("id", id).then(function (r) { chk(r); return loadCmds(); }); }, // лишається в журналі на добу
     toQueue: function (o) {
-      return sb.from("command").insert({ person_id: D.me.id, text: o.text, task_ids: (o.task_ids || []).map(id32).filter(Boolean), feed_id: o.feed_id || null, source: o.source || "advice", kind: "text" })
+      return sb.from("command").insert({ person_id: D.me.id, text: o.text, task_ids: (o.task_ids || []).map(id32).filter(Boolean), feed_id: o.feed_id || null, source: o.source || "advice", kind: "text", context: o.context ? String(o.context).slice(0, 500) : null })
         .select("id").single().then(function (r) { var d = chk(r); loadCmds(); return d.id; });
     },
 
