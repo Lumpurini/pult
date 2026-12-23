@@ -995,12 +995,16 @@ function drawFeed(main){
   FD.known={};rows.forEach(function(e){FD.known[e.id]=1;});
   var by=function(s){return rows.filter(function(e){return e.state===s;});};
   var nw=by("new"),lt=by("later"),tr=by("trash"),list=FD.tab==="new"?nw:FD.tab==="later"?lt:tr;
+  var al=faRows();if(al===null&&FD.tab==="alarm")FD.tab="new";
   var hd=el("div","fh"),live=el("span","live");live.appendChild(el("span","dot"));live.appendChild(document.createTextNode("Стрічка"));live.title="Стрічка подій: оновлюється сама";hd.appendChild(live);
   [["new","Нові",nw.length,0],["later","Відкладені",lt.length,1],["trash","Кошик",tr.length,0]].forEach(function(t){
     var b=el("button","t"+(FD.tab===t[0]?" sel":""));b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",FD.tab===t[0]?"true":"false");b.appendChild(document.createTextNode(t[1]));
     if(t[3]){if(t[2]){var ho=el("span","hot",String(t[2]));ho.setAttribute("aria-label",plur(t[2],"відкладена подія","відкладені події","відкладених подій"));b.appendChild(ho);}}else b.appendChild(el("small",null,String(t[2])));
     b.onclick=function(){FD.tab=t[0];render();};hd.appendChild(b);
   });
+  if(al!==null){var ab=el("button","t alarm"+(FD.tab==="alarm"?" sel":""));ab.type="button";ab.setAttribute("role","tab");ab.setAttribute("aria-selected",FD.tab==="alarm"?"true":"false");ab.appendChild(document.createTextNode("Тривоги"));
+    if(al.length){var ah=el("span","hot",String(al.length));ah.setAttribute("aria-label",plur(al.length,"тривога","тривоги","тривог"));ab.appendChild(ah);}else ab.appendChild(el("small",null,"0"));
+    ab.onclick=function(){FD.tab="alarm";render();};hd.appendChild(ab);}
   var n=0;try{n=window.pult.feedDay()||0;}catch(e){}
   var pg=el("span","prog","Розібрано "+n+" з "+(n+nw.length)),bar=el("i"),fill=el("b");fill.style.width=(n/Math.max(1,n+nw.length)*100)+"%";bar.appendChild(fill);pg.appendChild(bar);hd.appendChild(pg);
   hd.setAttribute("role","tablist");hd.setAttribute("aria-label","Стрічка подій");
@@ -1008,6 +1012,7 @@ function drawFeed(main){
   var f=el("div","feed");f.id="feed";main.appendChild(f);
   var ready=true;try{if(window.pult.feedReady)ready=!!window.pult.feedReady();}catch(e){}
   if(!ready){var ld=el("div","fload");ld.innerHTML='<span class="dots"><i></i><i></i><i></i></span>';ld.appendChild(document.createTextNode("Завантажую події"));f.appendChild(ld);return;}
+  if(FD.tab==="alarm"){faDraw(f,al||[]);return;}
   if(!list.length){fdDone(f,lt);FD.fresh={};return;}
   if(FD.tab==="trash")f.appendChild(el("div","binnote","Події в кошику самі зникають через 3 дні. У Notion вони лишаються."));
   FG.forEach(function(g){
@@ -1465,12 +1470,75 @@ function fdDoneClose(a,bad){
   setTimeout(function(){if(U.rec)return;var t=$("cmdtxt");if(t&&t.value.trim())return;setChat(false);fdToast("Агент черги: готово");},1800);
 }
 
+/* ===== Тривоги: агент знаходить тривожні задачі, людина ставить 1–3 зірки або «Не тривога» ===== */
+var FA={gone:{},hover:{}};
+function faRows(){if(!window.pult.alarms)return null;try{if(window.pult.canAlarms&&!window.pult.canAlarms())return null;}catch(e){return null;}try{var r=window.pult.alarms();return r==null?null:r.filter(function(a){return !FA.gone[a.id];});}catch(e){return null;}}
+var FASTAR='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="currentColor"/></svg>';
+var FALAB=["Не тривога","Тримати в полі зору","Розібратися цього тижня","Розібратися зараз"];
+function faCard(a){
+  var ids=a.task_ids||(a.tasks||[]).map(function(x){return x.id;}),tn={};(a.tasks||[]).forEach(function(x){tn[fdKey(x.id)]=x.title;});
+  var tasks=ids.map(function(id){return {id:id,t:fdTask({page_id:id}),title:tn[fdKey(id)]};});
+  var t0=tasks[0]&&tasks[0].t,c=el("div","ev alarm");
+  c.style.setProperty("--c",a.agent_stars>=3?"var(--p1)":a.agent_stars===2?"#f0a040":"var(--line)");
+  var l=el("div","l"),sq=el("span","sq");l.appendChild(sq);c.appendChild(l);
+  var m=el("div","evm"),tr=el("div","trow");tr.appendChild(el("div","what",a.title||"Без назви"));
+  if(a.agent_stars!=null){var ag=el("span","agst");ag.title="Оцінка агента, підказка";ag.appendChild(document.createTextNode("агент "));for(var i=1;i<=3;i++)ag.appendChild(el("i",i<=a.agent_stars?"on":null,"★"));if(!a.agent_stars)ag.textContent="агент: не тривога";tr.appendChild(ag);}
+  m.appendChild(tr);
+  if(a.reason||a.what){var w=el("div","awhy");String(a.reason||a.what).split(/\n+/).forEach(function(x){if(x.trim())w.appendChild(el("p",null,x));});m.appendChild(w);}
+  var meta=el("div","meta");
+  if(a.postponed)meta.appendChild(el("span","again","є відкладені задачі"));
+  if(a.times>1)meta.appendChild(el("span","again","знову, "+plur(a.times,"день","дні","днів")));
+  if(meta.children.length)m.appendChild(meta);
+  /* задачі тривоги: кожна з описом і Notion */
+  var tl=el("div","atasks");
+  tasks.forEach(function(x){
+    var t=x.t,r=el("div","atk"),nm=el("span","atn",t?t.title:(x.title||"Задача (закрита або поза пультом)"));r.appendChild(nm);
+    var mt=[];if(t){mt.push(t.resp.join(", ")||"без відповідального");var wh=fdWhere({page_id:x.id});if(wh.length)mt.push(wh[wh.length-1]);if(t.due)mt.push("термін "+shortDate(t.due));}
+    if(mt.length)r.appendChild(el("span","atm",mt.join(" · ")));
+    var bx=el("div","acts");
+    bx.appendChild(ibtn("doc","Опис і коментарі",function(){if(t)openModal({kind:"task",id:t.id});else msg("Цієї задачі немає в копії пульта, відкрийте її в Notion");}));
+    bx.appendChild(ibtn("ext","Відкрити задачу в Notion",function(){window.open("https://app.notion.com/p/"+fdKey(x.id),"_blank");}));
+    r.appendChild(bx);tl.appendChild(r);
+  });
+  m.appendChild(tl);
+  var rate=el("div","arate"),stars=el("div","stars");stars.setAttribute("role","group");stars.setAttribute("aria-label","Наскільки це тривожно");
+  var mt0=a.task_id?fdTask({page_id:a.task_id}):t0;rate.appendChild(micBtn({type:"task",id:(mt0&&mt0.id)||a.task_id||ids[0]||"air"},"Тривога: "+(a.title||"")));
+  var paint=function(n){Array.prototype.forEach.call(stars.children,function(b,i){b.classList.toggle("on",i<n);});};
+  var send=function(n){
+    FA.gone[a.id]=1;
+    fdLeave(c,function(){
+      Promise.resolve().then(function(){return window.pult.rateAlarm(a.id,n);}).then(function(){fdToast("Оцінку збережено: "+FALAB[n].toLowerCase());},function(e){delete FA.gone[a.id];say2("Оцінку не збережено. "+((e&&e.message)||""));}).then(function(){render();});
+      render();
+    });
+  };
+  [1,2,3].forEach(function(n){
+    var b=el("button","st");b.type="button";b.innerHTML=FASTAR;b.title=FALAB[n];b.setAttribute("aria-label",FALAB[n]+": "+plur(n,"зірка","зірки","зірок"));
+    b.onmouseenter=function(){paint(n);};b.onfocus=function(){paint(n);};b.onclick=function(){send(n);};stars.appendChild(b);
+  });
+  stars.onmouseleave=function(){paint(0);};
+  rate.appendChild(stars);
+  rate.appendChild(el("span","sth","1 у полі зору · 2 цього тижня · 3 зараз"));
+  var no=el("button","btn notal","Не тривога");no.type="button";no.onclick=function(){send(0);};rate.appendChild(no);
+  m.appendChild(rate);
+  c.appendChild(m);
+  return c;
+}
+function faDraw(f,list){
+  if(!list.length){
+    var d=el("div","fdone"),big=el("div","big");big.appendChild(svg("ok",36));d.appendChild(big);
+    d.appendChild(el("h2",null,"Тривог немає"));d.appendChild(el("p",null,"Усі тривоги оцінено. Нові з'являться тут після наступного розбору агента."));f.appendChild(d);return;
+  }
+  f.appendChild(el("div","binnote","Агент переглянув відкриті задачі й вибрав те, що загрожує компанії. Оцініть кожну тривогу зірками або «Не тривога». Оцінена тривога зникає. Якщо задача не закрита й загроза триває, вона повернеться завтра."));
+  list.slice().sort(function(x,y){return (y.agent_stars||0)-(x.agent_stars||0);}).forEach(function(a){f.appendChild(faCard(a));});
+}
+
 function fdPoke(what){if(what==="feed")FD.ping=!U.feed;if(what==="analysis"){if(FAN.open)drawFan();var fb=document.querySelector(".fchip.fan");if(fb){var st=fanState(fanScope());fb.classList.toggle("busy",!!(st&&st.state==="thinking"));}return;}if(S.snap)render();}
 window.__fdpoke=fdPoke;
 window.pult.onChange(function(what){
   if(what==="feed"||what==="advice"||what==="agents"){fdPoke(what);return;}
   if(what==="journal"){drawJournal();return;}
   if(what==="analysis"){fdPoke(what);return;}
+  if(what==="alarms"){if(U.feed&&FD.tab==="alarm"&&S.snap)render();else if(U.feed&&S.snap)render();return;}
   if(what==="commands"){drawQueue();if(S.snap)softRender();return;}
   if(what==="agent"){U.amsg="";U.aerr=false;drawQueue();var ag=agentNow(),again=false;if(ag&&ag.state==="done"&&U.replan){U.replan=false;if(window.pult.commands().length){again=true;U.amsg="Агент читає уточнення…";drawAgent();window.pult.agentRun("plan").catch(agentFail("Новий план не запущено. "));}}if(ag&&(ag.state==="plan"||ag.state==="done"||ag.state==="error")&&U.wait&&U.popAt!==ag.state+ag.at){U.popAt=ag.state+ag.at;U.wait=again;if(U.sideOff)setSide(false);setChat(true);}return;}
   if(what==="dictation"){$("cmdmic").style.visibility=window.pult.canDictate()?"":"hidden";if(S.snap)softRender();else boxState();return;}

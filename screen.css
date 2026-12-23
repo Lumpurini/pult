@@ -585,3 +585,24 @@ body.lfoc .pl.dim .pf{opacity:.6}
 .pop{width:auto;min-width:260px;max-width:min(440px,calc(100vw - 24px))}
 .pop button{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
 .pop button small{white-space:normal;line-height:1.35;font-weight:500}
+/* Тривоги */
+.fh .t.alarm .hot{background:var(--p1)}
+.ev.alarm .awhy{margin:6px 0 2px;color:var(--ink);font-size:14px;line-height:1.45}
+.ev.alarm .awhy p{margin:0 0 4px}
+.ev.alarm .meta .lt{color:var(--p1)}
+.ev.alarm .meta .again{color:var(--p2,#f0a040)}
+.arate{display:flex;align-items:center;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.arate .stars{display:flex;gap:2px}
+.arate .st{width:34px;height:34px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:4px;background:transparent;color:color-mix(in srgb,var(--mute) 55%,transparent);cursor:pointer}
+.arate .st svg path{fill:transparent;stroke:currentColor;stroke-width:1.6}
+.arate .st.on{color:#f5b93a}.arate .st.on svg path{fill:currentColor}
+.arate .st:focus-visible{outline:2px solid var(--accf)}
+.arate .sth{font-size:12px;color:var(--mute)}
+.arate .notal{margin-left:auto}
+.ev.alarm .agst{font-size:12px;color:var(--mute);white-space:nowrap;margin-left:auto}
+.ev.alarm .agst i{font-style:normal;color:color-mix(in srgb,var(--mute) 45%,transparent)}.ev.alarm .agst i.on{color:#f5b93a}
+.atasks{display:flex;flex-direction:column;margin-top:6px}
+.atk{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid color-mix(in srgb,var(--line) 45%,transparent)}
+.atk .atn{flex:1 1 auto;font-size:14px}
+.atk .atm{font-size:12px;color:var(--mute);white-space:nowrap}
+.atk .acts{display:flex;gap:4px}
