@@ -86,11 +86,12 @@ var F={
   wait:function(id){try{return !!(window.pult.markPending&&window.pult.markPending(id));}catch(e){return false;}},
   can:function(kind){
     if(S.dir)return kind==="task"||kind==="initiative"||kind==="node"||kind==="auto";
-    if(S.layer==="company")return kind==="direction";
-    return kind==="direction"||kind==="initiative"||kind==="node";
+    if(S.layer==="company")return kind==="direction"||kind==="contour";
+    return kind==="direction"||kind==="initiative"||kind==="node"||kind==="task";
   },
   fail:function(e){msg("Відмітку фокуса не збережено. "+((e&&e.message)||""),true);},
-  toggle:function(id,anchor){
+  toggle:function(id,anchor){fcToggle(id,anchor);},
+  oldToggle:function(id,anchor){
     if(F.on(id)){
       var mine=window.pult.taskFocus(id);
       var p=mine.length?Promise.all(mine.map(function(f){return window.pult.linkFocus(id,f,false);})):window.pult.mark(id,false);
@@ -211,7 +212,7 @@ function focBtn(kind,id){
   if(!F.can(kind))return null;
   var on=F.on(id);
   var b=ibtn("target",on?"Зняти відмітку фокуса":"Відмітити: веде до фокуса",function(e,btn){F.toggle(id,btn);});
-  b.style.color=on?"var(--green)":"";
+  b.style.color=on?"var(--green)":"";if(fcWait(id))b.classList.add("fwait");
   return b;
 }
 
@@ -435,7 +436,7 @@ function drawQueue(){
   var ae=document.activeElement;if(ae&&ae.className==="qfix"&&q.contains(ae)){U.qdirty=true;drawAgent();return;}
   var keepTop=q.scrollTop;
   U.qdirty=false;q.textContent="";
-  $("qn").textContent=list.length||"";$("qn2").textContent=list.length||"";if($("qfabn"))$("qfabn").textContent=list.length||"";
+  $("qn").textContent=list.length||"";$("qn2").textContent=list.length||"";if($("qfabn"))$("qfabn").textContent=list.length||"";fdQTick(list);
   drawAgent();
   var ag=agentNow(),plans={},showPlan=ag&&(ag.state==="plan"||ag.state==="executing");
   if(showPlan)(ag.items||[]).forEach(function(x){plans[x.cmd]=x;});
@@ -649,7 +650,7 @@ function scrTask(t,ix,nested){
   a.style.setProperty("--c",PC[t.prio]||"var(--line)");a.setAttribute("data-t","task|"+t.id);
   var L=el("div","tkl"),sq=el("span","sq");sq.title=t.prio||"Без важливості";L.appendChild(sq);
   if(!t.closed&&F.can("task")){
-    var fb=el("button","fq"+(tfon?" on":""));fb.type="button";
+    var fb=el("button","fq"+(tfon?" on":"")+(fcWait(t.id)?" wait":""));fb.type="button";
     var fl=tfon?"Зняти відмітку фокуса":"Відмітити: веде до фокуса";fb.title=fl;fb.setAttribute("aria-label",fl);fb.setAttribute("aria-pressed",tfon?"true":"false");
     fb.innerHTML='<svg aria-hidden="true" width="14" height="14" viewBox="0 0 280 280"><circle cx="140" cy="140" r="112" fill="none" stroke="currentColor" stroke-width="28"></circle><circle cx="140" cy="140" r="58" fill="none" stroke="currentColor" stroke-width="28"></circle><circle cx="140" cy="140" r="22" fill="currentColor"></circle></svg>';
     fb.onclick=function(e){e.stopPropagation();F.toggle(t.id,fb);};L.appendChild(fb);
@@ -721,7 +722,7 @@ function drawModal(){
     var cf=window.pult.focuses(m.layer).filter(function(f){return (f.order||1)===m.order;})[0];
     w.style.borderTopColor="var(--green)";
     var fn=el("div","wn",m.name);fn.style.color="var(--green)";hl.appendChild(fn);
-    var saveF=function(text){
+    var saveF=function(text){if(!String(text||"").trim()&&cf&&!m.sure){fcAskRemove(cf,function(){m.sure=true;saveF("");});return;}
       U.modal=null;drawModal();
       window.pult.setFocus(m.layer,m.order,text).then(function(){msg(String(text).trim()?"Фокус збережено":"Фокус знято");render();},function(e){msg("Фокус не збережено. "+((e&&e.message)||""),true);render();});
     };
@@ -736,12 +737,12 @@ function drawModal(){
       setTimeout(function(){try{ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);}catch(e){}},0);
     }else{
       var rd=el("div","foctext",cf.text);b.appendChild(rd);
-      var ed=el("button",null,"Змінити");ed.type="button";ed.onclick=function(){m.edit=true;drawModal();};bt.appendChild(ed);
+      var ed=el("button",null,"Змінити");ed.type="button";ed.onclick=function(){m.edit=true;drawModal();};bt.appendChild(ed);var rmf=el("button",null,"Зняти фокус");rmf.type="button";rmf.onclick=function(){saveF("");};bt.appendChild(rmf);
     }
     b.appendChild(bt);
     if(cf){
       var ids=[];try{ids=window.pult.focusItems(cf.id)||[];}catch(e){}
-      var pool=s.directions.concat(s.initiatives,s.nodes,all,s.autos),names=ids.map(function(id){var x=byIdIn(pool,id);return x&&(x.name||x.title);}).filter(Boolean);
+      var pool=s.directions.concat(s.contours,s.initiatives,s.nodes,all,s.autos),names=ids.map(function(id){var x=byIdIn(pool,id);return x&&(x.name||x.title);}).filter(Boolean);
       if(names.length){b.appendChild(el("div","lbl","До цього фокуса веде"));names.forEach(function(n){var r=el("div","row");r.appendChild(fmark());r.appendChild(el("span",null,n));b.appendChild(r);});}
     }
   }else if(m.kind==="task"){
@@ -1353,6 +1354,107 @@ function fdProps(list,ctx){
   oe._ta.oninput=function(){st.own=oe._ta.value;};own.appendChild(oe);box.appendChild(own);
   return box;
 }
+
+/* ===== Фокус: прив'язка, видимий результат, каскад ===== */
+var FCB={};
+function fdToast(text,isErr){
+  msg(text,isErr);clearTimeout(fdToast.t);
+  if(!isErr)fdToast.t=setTimeout(function(){var m=$("msg");if(m&&m.textContent===text)msg("");},5000);
+}
+function fcRec(id){
+  var s=window.pult.snapshot();if(!s)return null;
+  var all=[].concat(s.tasks||[],s.directions||[],s.initiatives||[],s.nodes||[],s.autos||[],s.contours||[]);
+  for(var i=0;i<all.length;i++)if(all[i].id===id)return all[i];return null;
+}
+function fcName(id){var r=fcRec(id);return r?(r.title||r.name||""):"";}
+function fcLayerName(layer){
+  if(layer==="company")return "компанії";
+  var s=window.pult.snapshot()||{},c=byIdIn(s.contours,layer);if(c)return "контуру «"+c.name+"»";
+  var d=byIdIn(s.directions,layer);return d?"напряму «"+d.name+"»":"";
+}
+function fcWait(id){return !!FCB[id]||F.wait(id);}
+/* до яких фокусів запис може вести тут: фокуси цього рівня, а для задачі в контурі ще й фокус її напряму */
+function fcOptions(id){
+  if(window.pult.focusTargets){
+    var tg=[];try{tg=window.pult.focusTargets(id)||[];}catch(e){}
+    var cnt={};tg.forEach(function(t){if(!t.missing)cnt[t.layer]=(cnt[t.layer]||0)+1;});
+    return tg.map(function(t){
+      var ln=fcLayerName(t.layer)||(t.type==="company"?"компанії":(t.type==="contour"?"контуру «":"напряму «")+(t.layer_name||"")+"»");
+      return {f:{id:t.id,text:t.text,order:t.order},layer:t.layer,ln:ln,missing:!!t.missing,on:!!t.linked,label:"Фокус "+ln+(cnt[t.layer]>1?" "+t.order:"")};
+    });
+  }
+  var lay=F.layer(),mine=[];try{mine=window.pult.taskFocus(id)||[];}catch(e){}
+  var out=[],layers=[lay],r=fcRec(id),s=window.pult.snapshot()||{};
+  if(!S.dir&&S.layer!=="company"&&r&&r.dirs)r.dirs.forEach(function(d){var dd=byIdIn(s.directions,d);if(dd&&dd.contour===S.layer&&layers.indexOf(d)<0)layers.push(d);});
+  layers.forEach(function(L){
+    var fs=window.pult.focuses(L)||[];
+    if(!fs.length)out.push({f:{id:null},layer:L,ln:fcLayerName(L),missing:true});
+    fs.forEach(function(f){out.push({f:f,layer:L,ln:fcLayerName(L),label:"Фокус "+fcLayerName(L)+(fs.length>1?" "+f.order:""),on:mine.indexOf(f.id)>=0});});
+  });
+  return out;
+}
+function fcSetFocus(layer,ln){
+  var s=window.pult.snapshot()||{},kind=layer==="company"?"компанії":(byIdIn(s.contours,layer)?"контуру":"напряму");
+  var nm=layer==="company"?"Фокус компанії":(kind==="контуру"?"Фокус контуру":"Фокус напряму"),slots=layer==="company"?3:(kind==="контуру"?2:1);
+  openModal({kind:"focus",order:1,layer:layer,name:nm+(slots>1?" 1":""),edit:true});
+}
+function fcRun(id,fn,okText){
+  FCB[id]=true;render();
+  Promise.resolve().then(fn).then(function(r){
+    delete FCB[id];
+    if(r&&r.ok===false){F.fail({message:r.why||""});render();return;}
+    fdToast(F.wait(id)?"Додано в чергу: позначку «Фокус» у Notion змінить агент черги":okText);render();
+  },function(e){delete FCB[id];F.fail(e);render();});
+}
+function fcToggle(id,anchor){
+  if(FCB[id])return;
+  var nm=fcName(id);
+  if(F.wait(id)){fdToast("Позначка ще записується в Notion, зачекайте");return;}
+  var all=fcOptions(id),opts=all.filter(function(o){return !o.missing;}),miss=all.filter(function(o){return o.missing;});
+  var go=function(o){
+    var on=!o.on;
+    fcRun(id,function(){return window.pult.linkFocus(id,o.f.id,on);},(on?"Фокус поставлено: «":"Фокус знято: «")+nm+"»");
+  };
+  var linked=opts.filter(function(o){return o.on;});
+  if(!opts.length&&F.on(id)){fcRun(id,function(){return window.pult.mark(id,false);},"Фокус знято: «"+nm+"»");return;}
+  if(opts.length===1&&!miss.length){
+    if(!opts[0].on&&F.on(id)){fcRun(id,function(){return window.pult.mark(id,false);},"Фокус знято: «"+nm+"»");return;}
+    go(opts[0]);return;
+  }
+  var items=opts.map(function(o){return {text:(o.on?"✓ ":"")+o.label,sub:o.f.text,sel:o.on,fn:function(){go(o);}};});
+  miss.forEach(function(o){items.push({text:"У "+o.ln+" ще немає фокуса. Задати?",fn:function(){fcSetFocus(o.layer,o.ln);}});});
+  if(F.on(id)&&!linked.length&&opts.length)items.push({text:"Зняти позначку «Фокус»",fn:function(){fcRun(id,function(){return window.pult.mark(id,false);},"Фокус знято: «"+nm+"»");}});
+  openPop(anchor,opts.length?"До якого фокуса веде":"Фокуса ще немає",items);
+}
+/* зняти фокус рівня: спершу питаємо, що відв'яжеться */
+function fcAskRemove(cf,doit){
+  var ids=[];try{ids=window.pult.focusItems(cf.id)||[];}catch(e){}
+  var names=ids.map(fcName).filter(Boolean),n=names.length;
+  try{if(window.pult.focusUnlinkCount){var uc=window.pult.focusUnlinkCount(cf.id);if(uc&&uc.links!=null)n=uc.links;}}catch(e){}
+  var anchor=document.activeElement&&document.activeElement.getBoundingClientRect?document.activeElement:document.body;
+  var title=n?"Зняти фокус? До нього веде "+n+": "+names.slice(0,3).join(", ")+(n>3?" та ще "+(n-3):""):"Зняти фокус?";
+  setTimeout(function(){openPop(anchor,title,[{text:n?"Так, зняти фокус і відв'язати "+n:"Так, зняти фокус",fn:doit},{text:"Ні, залишити",fn:function(){}}]);var pb=document.querySelector("#pop .pop");if(pb)pb.classList.add("ontop");},0);
+}
+/* будь-що потрапило в чергу при закритій колонці: повідомлення й спалах квадрата */
+function fdQTick(list){
+  var n=list.length,was=U.qlenT;U.qlenT=n;
+  /* при відкритті пульта: є невідправлене в черзі, колонка виїжджає сама */
+  if(!U.qHint&&n>0&&Date.now()-FD_T0<15000){U.qHint=true;setTimeout(function(){setChat(true);fjSetTab("queue");},900);return;}
+  if(n>0)U.qHint=true;
+  if(was==null||n<=was)return;
+  var sd=$("side");if(sd&&sd.classList.contains("dopen"))return;
+  var last=list[list.length-1]||{},t=String(last.text||"").split("\n")[0];
+  if(t.length>70)t=t.slice(0,68)+"…";
+  fdToast("Додано в чергу: «"+t+"»");
+  var fb=$("qfab");if(fb){fb.classList.remove("qpulse");void fb.offsetWidth;fb.classList.add("qpulse");}
+}
+
+var FD_T0=Date.now();
+/* закриваєте вкладку, а в черзі щось лишилось: браузер перепитає */
+window.addEventListener("beforeunload",function(e){
+  var n=0;try{n=window.pult.commands().length;}catch(x){}
+  if(n>0){e.preventDefault();e.returnValue="У черзі "+n+" не розібраних вказівок";return e.returnValue;}
+});
 
 function fdPoke(what){if(what==="feed")FD.ping=!U.feed;if(what==="analysis"){if(FAN.open)drawFan();var fb=document.querySelector(".fchip.fan");if(fb){var st=fanState(fanScope());fb.classList.toggle("busy",!!(st&&st.state==="thinking"));}return;}if(S.snap)render();}
 window.__fdpoke=fdPoke;

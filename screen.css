@@ -575,3 +575,9 @@ body.lfoc .pl.dim .pf{opacity:.6}
 .fpp{height:30px;padding:0 12px;border:1px solid var(--line);border-radius:15px;background:var(--card);color:var(--ink);font-size:13px;font-weight:600}
 .fpp.far{color:var(--mute)}
 .fpp.on{border-color:var(--accf);background:color-mix(in srgb,var(--accf) 25%,var(--card));color:var(--ink)}
+/* фокус: очікує запису */
+.tk .fq.wait{border-style:dashed;border-color:var(--green);color:var(--green);opacity:.7;cursor:progress}
+.fwait{opacity:.6;cursor:progress;outline:1px dashed var(--green);outline-offset:2px}
+#qfab.qpulse{animation:qpulse 1.2s ease-out 2}
+@keyframes qpulse{0%{box-shadow:0 0 0 0 rgba(255,140,40,.8)}100%{box-shadow:0 0 0 14px rgba(255,140,40,0)}}
+.pop.ontop{z-index:70}
