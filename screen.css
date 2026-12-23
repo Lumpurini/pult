@@ -534,3 +534,8 @@ body.lb .rdot{box-shadow:0 0 0 2px #e3e7e6}
 .fanq{flex-shrink:0;height:30px;padding:0 12px;border:1px solid var(--accf);border-radius:6px;background:transparent;color:var(--acc);font-weight:600}
 .fanq:disabled{opacity:.6}
 @media (prefers-reduced-motion:reduce){.tabs button.fchip.fan.busy .ic{animation:none}}
+
+body.noqa #agent{display:none}
+body:not(.noqa) #noag,.chat.t-say #noag,.chat.t-journal #noag{display:none}
+.noag{flex-shrink:0;font-size:13px;line-height:1.4;color:var(--mute);padding:10px 12px;border:1px dashed var(--line);border-radius:6px}
+.noag a{color:var(--acc);font-weight:600}
