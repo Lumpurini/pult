@@ -76,7 +76,8 @@
   function loadAlarms() {
     if (!D.me || !D.me.alarms) { D.alarms = []; return Promise.resolve(); }
     return sb.from("alarm").select("*").is("rating", null).order("day", { ascending: false }).order("id").limit(200)
-      .then(function (r) { var seen = {}; D.alarms = chk(r).filter(function (a) { if (seen[a.task_id]) return false; seen[a.task_id] = 1; return true; }); emit("alarms"); });
+      .then(function (r) { var seen = {}; D.alarms = chk(r).filter(function (a) { if (seen[a.key]) return false; seen[a.key] = 1; return true; })
+        .sort(function (a, b) { return (b.agent_stars || 0) - (a.agent_stars || 0) || a.id - b.id; }); emit("alarms"); });
   }
   function loadAll() { return Promise.all([loadAlarms(), loadAgents(), loadSnap(), loadFeed(), loadDay(), loadCmds(), loadJournal(), loadRuns(), loadFocus(), loadAnalysis()]); }
 
@@ -300,7 +301,7 @@
 
     /* тривоги: одна оцінка на всіх, без підпису; оцінена тривога зникає зі списку */
     canAlarms: function () { return !!(D.me && D.me.alarms); },
-    alarms: function () { return (D.alarms || []).map(function (a) { return { id: a.id, task_id: a.task_id, title: a.title, reason: a.reason, day: a.day }; }); },
+    alarms: function () { return (D.alarms || []).map(function (a) { return { id: a.id, key: a.key, title: a.title, reason: a.reason, task_id: a.task_id, task_ids: a.task_ids || [], agent_stars: a.agent_stars || null, postponed: !!a.postponed, day: a.day }; }); },
     rateAlarm: function (id, rating) { // 0 = не тривога, 1–3 зірки
       var n = Math.max(0, Math.min(3, Number(rating) || 0));
       D.alarms = (D.alarms || []).filter(function (a) { return a.id !== id; }); emit("alarms");
