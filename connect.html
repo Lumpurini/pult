@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Підключити агента — Пульт управління</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="login.css">
+<style>.login select{width:100%;padding:12px 14px;border-radius:10px;border:1px solid #2c323b;background:#14171c;color:#e8eaed;font-size:16px}
+.login .fld{margin-top:14px}.login ul{padding-left:18px;color:#9aa3ad;font-size:14px;margin:6px 0 0}.login p.hint{color:#9aa3ad;font-size:14px;margin:0 0 6px}</style>
+</head><body>
+<!-- Підключення власного агента (зона архітектора): ключ іде одразу на сервер пульта, ніде не показується -->
+<div class="login">
+  <div class="card">
+    <h1>Підключити агента</h1>
+    <div id="out" hidden><p class="hint">Спершу увійдіть у пульт цією ж поштою.</p><a href="./"><button type="button">Відкрити пульт</button></a></div>
+    <div id="in" hidden>
+      <p class="hint" id="who"></p>
+      <p class="hint">Уже підключено:</p><ul id="have"></ul>
+      <form id="f">
+        <div class="fld"><label for="role">Який агент</label>
+          <select id="role"><option value="queue">Агент черги</option><option value="advisor">Радник</option><option value="analyst">Аналітик фокусів</option></select></div>
+        <div class="fld"><label for="trig">Номер задачі (починається з trig_)</label><input id="trig" required autocomplete="off" placeholder="trig_..."></div>
+        <div class="fld"><label for="tok">Ключ запуску (починається з sk-ant-)</label><input id="tok" type="password" required autocomplete="off" placeholder="sk-ant-..."></div>
+        <button type="submit">Підключити</button>
+      </form>
+    </div>
+    <p id="msg" class="lmsg"></p>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  var URL_ = "https://nppggtjbnengzyhgumfu.supabase.co", KEY = "sb_publishable_l-bNL9KmvjyR_-HC3Ey9oQ_kOmMUdR3";
+  var sb = window.supabase.createClient(URL_, KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+  var NAMES = { queue: "Агент черги", advisor: "Радник", analyst: "Аналітик фокусів" };
+  var WHY = { bad_routine: "Номер задачі має виглядати як trig_ і далі літери та цифри.", bad_token: "Ключ має починатися з sk-ant-. Скопіюйте його повністю.", no_access: "Цій пошті ще не відкрито пульт.", not_signed_in: "Спершу увійдіть у пульт." };
+  var $ = function (id) { return document.getElementById(id); };
+  function say(t, err) { $("msg").textContent = t || ""; $("msg").className = "lmsg" + (err ? " err" : ""); }
+  function call(body) {
+    return sb.auth.getSession().then(function (s) {
+      if (!s.data.session) throw { why: "not_signed_in" };
+      return fetch(URL_ + "/functions/v1/agent-connect", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + s.data.session.access_token, apikey: KEY }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); }).then(function (j) { if (!j || j.ok === false) throw j || {}; return j; });
+    });
+  }
+  function show(j) {
+    $("in").hidden = false; $("out").hidden = true; $("who").textContent = "Ви: " + j.name;
+    $("have").innerHTML = "";
+    if (!j.agents.length) $("have").innerHTML = "<li>поки нікого</li>";
+    j.agents.forEach(function (a) { var li = document.createElement("li"); li.textContent = (NAMES[a.role] || a.role) + " — " + a.routine_id; $("have").appendChild(li); });
+  }
+  call({ op: "list" }).then(show).catch(function (e) { if (e.why === "not_signed_in" || e.why === "no_access") { $("out").hidden = false; say(WHY[e.why]); } else say("Не вдалося з'єднатися з пультом.", true); });
+  $("f").addEventListener("submit", function (ev) {
+    ev.preventDefault(); say("Підключаю…");
+    call({ role: $("role").value, routine_id: $("trig").value, token: $("tok").value }).then(function (j) {
+      $("tok").value = ""; $("trig").value = ""; show(j); say("Готово: агента підключено. Ключ збережено на сервері пульта, тут він більше не показується.");
+    }).catch(function (e) { say(WHY[e.why] || "Не вдалося підключити.", true); });
+  });
+})();
+</script>
+</body></html>
