@@ -1214,7 +1214,7 @@ var FANM={summary_focus:"Зведення по фокусах",summary:"Звед
 function fanScope(){return S.dir?{type:"direction",id:S.dir}:(S.layer!=="company"?{type:"contour",id:S.layer}:{type:"company",id:"company"});}
 function fanName(sc){if(sc.type==="company")return "Lumpurini";var x=byIdIn(sc.type==="contour"?S.snap.contours:S.snap.directions,sc.id);return x?x.name:"";}
 function fanOpts(){return FAN.mode==="meeting"?{mode:FAN.mode,people:FAN.people.slice()}:{mode:FAN.mode};}
-function fanState(sc,opts){try{var st=(window.pult.focusAnalysisState&&window.pult.focusAnalysisState(sc,opts||fanOpts()))||null;
+function fanState(sc,opts){try{var st=(window.pult.focusAnalysisState&&(opts===false?window.pult.focusAnalysisState(sc):window.pult.focusAnalysisState(sc,opts||fanOpts())))||null;
   /* якщо сервер віддає останній результат шару — показуємо лише той, що відповідає вибраному режиму */
   if(st&&opts!==false&&st.mode&&(st.mode==="summary"?"summary_focus":st.mode)!==FAN.mode&&st.state!=="thinking")return null;
   if(st&&FAN.mode==="meeting"&&st.people&&st.state!=="thinking"&&st.people.slice().sort().join()!==FAN.people.slice().sort().join())return null;
