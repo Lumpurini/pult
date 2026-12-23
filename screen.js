@@ -1040,7 +1040,16 @@ function fdCounts(){
   return m;
 }
 function fdBadge(n,label){var b=el("b","rdot",n>99?"99+":String(n));b.title=label;b.setAttribute("aria-label",label);return b;}
+function fdPlateFocus(p,o){
+  if(!U.lfoc||(o.kind!=="contour"&&o.kind!=="direction"))return;
+  var fs=[];try{fs=(window.pult.focuses(o.id)||[]).slice().sort(function(a,b){return (a.order||1)-(b.order||1);});}catch(e){}
+  var w=el("div","plfoc"),slots=o.kind==="contour"?2:1;
+  fs.forEach(function(f){var r=el("div","pff");r.appendChild(ftarget(14));r.appendChild(el("span",null,f.text));w.appendChild(r);});
+  if(fs.length<slots){var m=el("div","pff none");m.appendChild(ftarget(14));m.appendChild(el("span",null,fs.length?"Фокус "+(fs.length+1)+" не задано":"Фокус не задано"));w.appendChild(m);}
+  var pf=p.querySelector(".pf");p.insertBefore(w,pf||null);
+}
 function fdPlateBadge(p,o){
+  fdPlateFocus(p,o);
   if(o.kind!=="contour"&&o.kind!=="direction")return;
   var n=(FD.cnt||{})[o.id];if(!n)return;
   var b=fdBadge(n,plur(n,"нерозібрана подія","нерозібрані події","нерозібраних подій")+" у стрічці. Відкрити стрічку");
@@ -1050,7 +1059,7 @@ function fdPlateBadge(p,o){
 }
 function fdRailTop(rail){
   var mk=function(on,icon,cap,label,fn){var b=el("button","lens"+(on?" on":""));b.type="button";b.title=label;b.setAttribute("aria-label",label);var i=el("i");i.appendChild(svg(icon,18));b.appendChild(i);b.appendChild(el("span",null,cap));b.onclick=function(e){e.stopPropagation();fn();};rail.appendChild(b);return b;};
-  FD.cnt=fdCounts();fdAgents();
+  FD.cnt=fdCounts();fdAgents();document.body.classList.toggle("lfoc",!!U.lfoc);
   var eb=mk(!!U.feed,"bell","Стрічка","Стрічка подій",function(){U.feed=true;render();});eb.id="evb";
   var nn=fdNew().length;fdFav(nn);if(nn){eb.firstChild.appendChild(fdBadge(nn,plur(nn,"нерозібрана подія","нерозібрані події","нерозібраних подій")));eb.setAttribute("aria-label","Стрічка подій, нерозібраних: "+nn);}
   if(FD.ping){eb.classList.add("ping");FD.ping=false;}
@@ -1217,7 +1226,7 @@ function fanScope(){return S.dir?{type:"direction",id:S.dir}:(S.layer!=="company
 function fanName(sc){if(sc.type==="company")return "Lumpurini";var x=byIdIn(sc.type==="contour"?S.snap.contours:S.snap.directions,sc.id);return x?x.name:"";}
 function fanState(sc){try{return (window.pult.focusAnalysisState&&window.pult.focusAnalysisState(sc))||null;}catch(e){return null;}}
 function fanBtn(box){
-  if(!window.pult.focusAnalysis||!fdHas("analyst"))return;
+  if(!U.lfoc||!window.pult.focusAnalysis||!fdHas("analyst"))return;
   var b=el("button","fchip fan");b.type="button";b.title="Аналіз фокусів цього шару";b.setAttribute("aria-label",b.title);
   b.appendChild(svg("spark",15,2.2));b.appendChild(document.createTextNode("Аналіз"));
   var st=fanState(fanScope());if(st&&st.state==="thinking")b.classList.add("busy");

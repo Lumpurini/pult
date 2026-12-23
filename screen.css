@@ -539,3 +539,13 @@ body.noqa #agent{display:none}
 body:not(.noqa) #noag,.chat.t-say #noag,.chat.t-journal #noag{display:none}
 .noag{flex-shrink:0;font-size:13px;line-height:1.4;color:var(--mute);padding:10px 12px;border:1px dashed var(--line);border-radius:6px}
 .noag a{color:var(--acc);font-weight:600}
+
+/* лінза «Фокус»: на плитках видно фокуси шару */
+.plfoc{display:flex;flex-direction:column;gap:6px;margin-top:10px;flex:1;min-height:0;overflow:hidden}
+.pff{display:flex;gap:7px;align-items:flex-start;font-size:13px;line-height:1.35;color:#eef6f5}
+.pff .ft{color:#6fdc9a;flex-shrink:0;margin-top:2px}
+.pff span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pff.none{color:#ffc58f;font-style:italic}
+.pff.none .ft{color:#ffc58f;opacity:.7}
+body.lfoc .pl.dim{opacity:1}
+body.lfoc .pl.dim .pf{opacity:.6}
