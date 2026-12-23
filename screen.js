@@ -503,6 +503,7 @@ function focusChips(){
     var a=el("button","fchip add","+");a.type="button";a.title="Додати: "+nm.toLowerCase();a.setAttribute("aria-label",a.title);a.appendChild(svg("target",15,2.2));
     a.onclick=function(){openModal({kind:"focus",order:free,layer:F.layer(),name:nm+(slots>1?" "+free:""),edit:true});};box.appendChild(a);
   }
+  fanBtn(box);
   return box;
 }
 function noSetBy(){return U.lp&&U.lmode!=="resp"&&S.snap&&!S.snap.tasks.some(function(t){return (t.setByIds||[]).length;});}
@@ -1210,11 +1211,73 @@ function fdFav(n){
   img.src=svgUrl;
 }
 
-function fdPoke(what){if(what==="feed")FD.ping=!U.feed;if(S.snap)render();}
+/* ===== Аналіз фокусів шару ===== */
+var FAN={open:null,mode:"summary"};
+function fanScope(){return S.dir?{type:"direction",id:S.dir}:(S.layer!=="company"?{type:"contour",id:S.layer}:{type:"company",id:"company"});}
+function fanName(sc){if(sc.type==="company")return "Lumpurini";var x=byIdIn(sc.type==="contour"?S.snap.contours:S.snap.directions,sc.id);return x?x.name:"";}
+function fanState(sc){try{return (window.pult.focusAnalysisState&&window.pult.focusAnalysisState(sc))||null;}catch(e){return null;}}
+function fanBtn(box){
+  if(!window.pult.focusAnalysis)return;
+  var b=el("button","fchip fan");b.type="button";b.title="Аналіз фокусів цього шару";b.setAttribute("aria-label",b.title);
+  b.appendChild(svg("spark",15,2.2));b.appendChild(document.createTextNode("Аналіз"));
+  var st=fanState(fanScope());if(st&&st.state==="thinking")b.classList.add("busy");
+  b.onclick=function(e){e.stopPropagation();FAN.open=fanScope();var st2=fanState(FAN.open);if(st2&&st2.mode)FAN.mode=st2.mode;drawFan();};
+  box.appendChild(b);
+}
+function fanText(t){
+  var w=el("div","fantext");
+  String(t||"").split(/\n/).forEach(function(line){
+    var l=line.trim();if(!l)return;
+    if(/^#{1,3} /.test(l))w.appendChild(el("h4",null,l.replace(/^#+ /,"")));
+    else if(/^[-•] /.test(l))w.appendChild(el("div","li",l.slice(2)));
+    else w.appendChild(el("p",null,l));
+  });
+  return w;
+}
+function drawFan(){
+  var host=$("fanhost");if(!host){host=el("div");host.id="fanhost";document.body.appendChild(host);}
+  host.textContent="";var sc=FAN.open;if(!sc||!S.snap)return;
+  var st=fanState(sc);
+  var scr=el("div","scrim"),w=el("div","win fanwin"),h=el("div","wh"),hl=el("div"),b=el("div","wb");
+  w.setAttribute("role","dialog");w.setAttribute("aria-modal","true");w.setAttribute("aria-label","Аналіз фокусів");
+  scr.onclick=function(e){if(e.target===scr){FAN.open=null;drawFan();}};
+  var kind={company:"Компанія",contour:"Контур",direction:"Напрям"}[sc.type];
+  hl.appendChild(el("div","wn","Аналіз фокусів"));hl.appendChild(el("div","wm",kind+" · "+fanName(sc)));
+  h.appendChild(hl);h.appendChild(ibtn("x","Закрити",function(){FAN.open=null;drawFan();}));w.appendChild(h);
+  var modes=el("div","fanmodes");modes.setAttribute("role","radiogroup");
+  [["summary","Зведення по фокусах","що з кожним фокусом, де відставання"],["agenda","Порядок денний наради","що обговорити, з ким і в якому порядку"]].forEach(function(m){
+    var o=el("button","fanmode"+(FAN.mode===m[0]?" on":""));o.type="button";o.setAttribute("role","radio");o.setAttribute("aria-checked",FAN.mode===m[0]?"true":"false");
+    o.appendChild(el("b",null,m[1]));o.appendChild(el("span",null,m[2]));
+    o.onclick=function(){FAN.mode=m[0];drawFan();};modes.appendChild(o);
+  });
+  b.appendChild(modes);
+  var thinking=st&&st.state==="thinking";
+  var run=el("button","go",thinking?"Аналізую…":(st&&st.state==="ready"&&st.mode===FAN.mode?"Зробити заново":"Почати аналіз"));run.type="button";run.disabled=thinking;
+  run.onclick=function(){Promise.resolve().then(function(){return window.pult.focusAnalysis(sc,FAN.mode);}).then(drawFan,function(e){msg("Аналіз не запущено. "+((e&&e.message)||""),true);drawFan();});setTimeout(drawFan,30);};
+  var bt=el("div","wbtn");bt.appendChild(run);b.appendChild(bt);
+  if(thinking)b.appendChild(el("div","fanwait","Радник читає фокуси, задачі й останні повідомлення в Slack. Зазвичай 1–3 хвилини, вікно можна закрити."));
+  else if(st&&st.state==="error")b.appendChild(el("div","fanerr","Не вийшло: "+(st.error||"невідома помилка")));
+  else if(st&&st.state==="ready"){
+    if(st.at)b.appendChild(el("div","fanat",(st.mode==="agenda"?"Порядок денний":"Зведення")+" · "+fdTime(st.at)));
+    b.appendChild(fanText(st.text));
+    var pr=(st.proposals||[]).slice(0,5);
+    if(pr.length){var pw=el("div","fanprops");pw.appendChild(el("h4",null,"Пропозиції"));
+      pr.forEach(function(p){var r=el("div","fanprop");r.appendChild(el("span",null,p.text));
+        var q=el("button","fanq","В чергу");q.type="button";
+        q.onclick=function(){q.disabled=true;Promise.resolve().then(function(){return window.pult.toQueue({text:p.text,task_ids:p.task_ids||[],source:"analysis"});}).then(function(){q.textContent="У черзі";msg("Вказівку поставлено в чергу");},function(e){q.disabled=false;msg("Не додано в чергу. "+((e&&e.message)||""),true);});};
+        r.appendChild(q);pw.appendChild(r);});
+      b.appendChild(pw);}
+  }
+  w.appendChild(b);scr.appendChild(w);host.appendChild(scr);
+}
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&FAN.open){FAN.open=null;drawFan();}});
+
+function fdPoke(what){if(what==="feed")FD.ping=!U.feed;if(S.snap)render();if(what==="analysis"&&FAN.open)drawFan();}
 window.__fdpoke=fdPoke;
 window.pult.onChange(function(what){
   if(what==="feed"||what==="advice"){fdPoke(what);return;}
   if(what==="journal"){drawJournal();return;}
+  if(what==="analysis"){if(FAN.open)drawFan();if(S.snap)render();return;}
   if(what==="commands"){drawQueue();if(S.snap)softRender();return;}
   if(what==="agent"){U.amsg="";U.aerr=false;drawQueue();var ag=agentNow(),again=false;if(ag&&ag.state==="done"&&U.replan){U.replan=false;if(window.pult.commands().length){again=true;U.amsg="Агент читає уточнення…";drawAgent();window.pult.agentRun("plan").catch(agentFail("Новий план не запущено. "));}}if(ag&&(ag.state==="plan"||ag.state==="done"||ag.state==="error")&&U.wait&&U.popAt!==ag.state+ag.at){U.popAt=ag.state+ag.at;U.wait=again;if(U.sideOff)setSide(false);setChat(true);}return;}
   if(what==="dictation"){$("cmdmic").style.visibility=window.pult.canDictate()?"":"hidden";if(S.snap)softRender();else boxState();return;}
