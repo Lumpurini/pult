@@ -6,7 +6,7 @@
   var SB_KEY = "sb_publishable_l-bNL9KmvjyR_-HC3Ey9oQ_kOmMUdR3";
   var sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 
-  var D = { feedReady: false, me: null, snap: null, feed: [], day: 0, cmds: [], runs: [], advice: [], ftext: [], flink: [] };
+  var D = { feedReady: false, me: null, snap: null, feed: [], day: 0, cmds: [], runs: [], advice: [], ftext: [], flink: [], analysis: [] };
   var fns = [];
   function emit(what) { fns.forEach(function (f) { try { f(what); } catch (e) { console.error(e); } }); }
   var auth = { on: {} };
@@ -56,7 +56,18 @@
     return Promise.all([sb.from("focus_text").select("*"), sb.from("focus_link").select("*")])
       .then(function (r) { D.ftext = chk(r[0]); D.flink = chk(r[1]); emit("focus"); });
   }
-  function loadAll() { return Promise.all([loadSnap(), loadFeed(), loadDay(), loadCmds(), loadJournal(), loadRuns(), loadFocus()]); }
+  function loadAnalysis() {
+    return sb.from("analysis").select("*").order("created_at", { ascending: false }).limit(50)
+      .then(function (r) { D.analysis = chk(r); emit("analysis"); });
+  }
+  // шар аналізу: "company", адреса контуру/напряму або { type, id }
+  function scopeOf(x) {
+    if (x && typeof x === "object") return { type: x.type || "company", id: x.id || "company" };
+    if (!x || x === "company") return { type: "company", id: "company" };
+    var isC = D.snap && D.snap.contours.some(function (c) { return c.id === x; });
+    return { type: isC ? "contour" : "direction", id: x };
+  }
+  function loadAll() { return Promise.all([loadSnap(), loadFeed(), loadDay(), loadCmds(), loadJournal(), loadRuns(), loadFocus(), loadAnalysis()]); }
 
   var timers = {};
   function soon(name, fn) { clearTimeout(timers[name]); timers[name] = setTimeout(fn, 300); }
@@ -64,7 +75,7 @@
     var on = function (t, name, fn) { ch.on("postgres_changes", { event: "*", schema: "public", table: t }, function () { soon(name, fn); }); };
     var ch = sb.channel("pult");
     on("nrec", "snap", loadSnap); on("feed_item", "feed", loadFeed); on("feed_day", "day", loadDay); on("command", "cmd", function () { loadCmds(); loadJournal(); });
-    on("agent_run", "run", loadRuns); on("advice", "run", loadRuns); on("focus_text", "foc", loadFocus); on("focus_link", "foc", loadFocus);
+    on("agent_run", "run", loadRuns); on("advice", "run", loadRuns); on("focus_text", "foc", loadFocus); on("focus_link", "foc", loadFocus); on("analysis", "an", loadAnalysis);
     ch.subscribe();
   }
 
@@ -193,6 +204,17 @@
     focusItems: function (focusId) { return D.flink.filter(function (l) { return fid(l.focus_layer, l.focus_ord) === focusId; }).map(function (l) { return l.item_id; }); },
     mark: function (id, on) { return markCmd(id, !!on).then(loadCmds); },
     move: function () { return Promise.reject({ code: "not_ready", message: "Перетягування ще не підключене" }); },
+
+    /* аналіз фокусів: mode "summary" (зведення) або "agenda" (порядок денний) */
+    focusAnalysis: function (scope, mode) {
+      var sc = scopeOf(scope);
+      return call("agent-wake", { role: "analyst", scope: sc, mode: mode === "agenda" ? "agenda" : "summary" }).then(function (j) { loadAnalysis(); return j; });
+    },
+    focusAnalysisState: function (scope) {
+      var sc = scopeOf(scope);
+      var a = (D.analysis || []).filter(function (x) { return x.scope_type === sc.type && x.scope_id === sc.id; })[0];
+      return a ? { state: a.state, mode: a.mode, text: a.text, proposals: a.proposals || [], at: ms(a.ready_at || a.created_at), error: a.error || null } : null;
+    },
 
     /* стрічка */
     feed: function () { return D.feed; },
