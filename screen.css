@@ -568,3 +568,10 @@ body.lfoc .pl.dim .pf{opacity:.6}
 .fpown .fped{border-style:dashed;background:transparent}
 .adv .fprops{margin-top:6px}
 .adv .fprop{border-color:color-mix(in srgb,var(--line) 70%,transparent)}
+
+.fanpeople{margin:0 0 12px}
+.fanpeople .fpl{font-size:12px;font-weight:700;color:var(--acc);margin-bottom:6px}
+.fprow{display:flex;flex-wrap:wrap;gap:6px}
+.fpp{height:30px;padding:0 12px;border:1px solid var(--line);border-radius:15px;background:var(--card);color:var(--ink);font-size:13px;font-weight:600}
+.fpp.far{color:var(--mute)}
+.fpp.on{border-color:var(--accf);background:color-mix(in srgb,var(--accf) 25%,var(--card));color:var(--ink)}
