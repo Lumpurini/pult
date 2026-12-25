@@ -189,12 +189,14 @@
     /* агент черги */
     agentRun: function (want, arg) {
       var body = { role: "queue", want: want === "go" ? "go" : "plan" };
-      if (want === "go") body.skip_ids = Array.isArray(arg) ? arg : []; else body.only_ids = (arg && arg.only) || [];
+      // очевидні рядки (auto) агент уже виконав у запуску «план» — вдруге їх не віддаємо
+      var auto = ((D.runs[0] && D.runs[0].items) || []).filter(function (x) { return x.auto; }).map(function (x) { return x.cmd; });
+      if (want === "go") body.skip_ids = (Array.isArray(arg) ? arg : []).concat(auto); else body.only_ids = (arg && arg.only) || [];
       return call("agent-wake", body).then(function (j) { loadRuns(); return j; });
     },
     agentState: function () {
       var r = D.runs[0]; if (!r) return null;
-      return { state: r.state, at: ms(r.asked_at), items: r.items || [], report: r.report || [], note: r.note || null };
+      return { state: r.state, at: ms(r.asked_at), items: (r.items || []).filter(function (x) { return r.state !== "plan" || !x.auto; }), report: r.report || [], note: r.note || null };
     },
 
     /* голос */
@@ -303,7 +305,7 @@
         if (m === "meeting" && (x.people || []).slice().sort().join("|") !== ppl) return false;
         return true;
       })[0];
-      return a ? { state: a.state, mode: a.mode === "summary" ? "summary_focus" : a.mode, people: a.people || [], text: a.text, proposals: a.proposals || [], at: ms(a.ready_at || a.created_at), error: a.error || null } : null;
+      return a ? { state: a.state, mode: a.mode === "summary" ? "summary_focus" : a.mode, people: a.people || [], text: a.text, proposals: a.proposals || [], questions: a.questions || [], at: ms(a.ready_at || a.created_at), error: a.error || null } : null;
     },
 
 
