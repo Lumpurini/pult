@@ -44,17 +44,27 @@
         .then(function (r) { return r.json(); }).then(function (j) { if (!j || j.ok === false) throw j || {}; return j; });
     });
   }
+  // номер задачі підставляємо самі: з уже підключеного агента або з посилання connect.html?role=…&trig=…
+  var AG = [], Q = new URLSearchParams(location.search), QT = (Q.get("trig") || "").match(/^trig_[A-Za-z0-9]+$/), QR = NAMES[Q.get("role")] ? Q.get("role") : null;
+  if (QR) $("role").value = QR;
+  function fill() {
+    var r = $("role").value, a = AG.filter(function (x) { return x.role === r; })[0];
+    $("trig").value = QT && (!QR || r === QR) ? QT[0] : (a ? a.routine_id : "");
+  }
+  $("role").addEventListener("change", fill);
   function show(j) {
+    AG = j.agents;
     $("in").hidden = false; $("out").hidden = true; $("who").textContent = "Ви: " + j.name;
     $("have").innerHTML = "";
     if (!j.agents.length) $("have").innerHTML = "<li>поки нікого</li>";
     j.agents.forEach(function (a) { var li = document.createElement("li"); li.textContent = (NAMES[a.role] || a.role) + " — " + a.routine_id; $("have").appendChild(li); });
+    fill();
   }
   call({ op: "list" }).then(show).catch(function (e) { if (e.why === "not_signed_in" || e.why === "no_access") { $("out").hidden = false; say(WHY[e.why]); } else say("Не вдалося з'єднатися з пультом.", true); });
   $("f").addEventListener("submit", function (ev) {
     ev.preventDefault(); say("Підключаю…");
     call({ role: $("role").value, routine_id: ($("trig").value.match(/trig_[A-Za-z0-9]+/) || [$("trig").value])[0], token: $("tok").value }).then(function (j) {
-      $("tok").value = ""; $("trig").value = ""; show(j); say("Готово: агента підключено. Ключ збережено на сервері пульта, тут він більше не показується.");
+      $("tok").value = ""; QT = null; show(j); say("Готово: агента підключено. Ключ збережено на сервері пульта, тут він більше не показується.");
     }).catch(function (e) { say(WHY[e.why] || "Не вдалося підключити.", true); });
   });
 })();
