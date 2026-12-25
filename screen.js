@@ -1319,7 +1319,7 @@ function drawFan(){
     if(st.at)b.appendChild(el("div","fanat",(FANM[st.mode]||"Аналіз")+(st.mode==="meeting"&&st.people?": "+st.people.map(function(id){var x=byIdIn(S.snap.people,id);return x?x.name:"";}).filter(Boolean).join(", "):"")+" · "+fdTime(st.at)));
     if(st.questions&&st.questions.length){b.appendChild(fanQuestions(st,key,sc));}
     else b.appendChild(fanText(st.text));
-    var pw=el("div","fanprops");pw.appendChild(el("h4",null,"Пропозиції"));
+    var pw=el("div","fanprops");if((st.proposals||[]).length)pw.appendChild(el("h4",null,"Пропозиції"));
     pw.appendChild(fdProps((st.proposals||[]).slice(0,5),{key:"an|"+key+"|"+(st.at||""),source:"analysis",context:(FANM[st.mode]||"Аналіз")+" · "+kind+" «"+fanName(sc)+"»",ownPh:"Ваше рішення по цьому аналізу: голосом або текстом",redraw:function(){FAN.sig=null;drawFan();}}));
     b.appendChild(pw);
   }
