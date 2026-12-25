@@ -121,21 +121,38 @@
 
   /* ---------- Голос (Web Speech API, Chrome/Edge) ---------- */
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;
+  // Chrome сам завершує розпізнавання після паузи: перезапускаємо, доки людина не натисне «стоп» (або 60 с тиші)
   function dictate(area, opt) {
     opt = opt || {};
     return new Promise(function (ok, bad) {
       if (!SR) return bad({ code: "no_dictation", message: "Голос не підтримується цим браузером" });
-      rec = new SR(); rec.lang = "uk-UA"; rec.continuous = true; rec.interimResults = true;
-      var base = area.value ? area.value.replace(/\s*$/, " ") : "";
-      rec.onresult = function (e) {
-        var fin = "", tmp = "";
-        for (var i = 0; i < e.results.length; i++) { (e.results[i].isFinal ? (fin += e.results[i][0].transcript) : (tmp += e.results[i][0].transcript)); }
-        area.value = base + fin + tmp; area.dispatchEvent(new Event("input", { bubbles: true }));
+      var base = area.value ? area.value.replace(/\s*$/, " ") : "", stopped = false, started = false, fails = 0, heard = Date.now(), waiters = [];
+      var finish = function () {
+        rec = null; if (opt.onState) opt.onState({ state: "idle" }); emit("dictation");
+        waiters.forEach(function (f) { f(); }); waiters = [];
       };
-      rec.onstart = function () { if (opt.onState) opt.onState({ state: "listening" }); emit("dictation"); ok(); };
-      rec.onend = function () { rec = null; if (opt.onState) opt.onState({ state: "idle" }); emit("dictation"); };
-      rec.onerror = function (e) { if (e.error === "not-allowed") bad({ code: "denied", message: "Немає дозволу на мікрофон" }); };
-      rec.start();
+      var one = function () {
+        var r = new SR(), sess = "", t0 = Date.now(); r.lang = "uk-UA"; r.continuous = true; r.interimResults = true;
+        r.__stop = function () { stopped = true; return new Promise(function (f) { waiters.push(f); setTimeout(f, 1500); try { r.stop(); } catch (e) { f(); } }); };
+        r.onresult = function (e) {
+          var t = ""; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+          sess = t; heard = Date.now(); fails = 0;
+          area.value = base + sess; area.dispatchEvent(new Event("input", { bubbles: true }));
+        };
+        r.onstart = function () { if (started) return; started = true; if (opt.onState) opt.onState({ state: "listening" }); emit("dictation"); ok(); };
+        r.onerror = function (e) {
+          if (e.error === "not-allowed" || e.error === "service-not-allowed") { stopped = true; if (!started) bad({ code: "denied", message: "Немає дозволу на мікрофон" }); }
+          else if (e.error !== "no-speech") fails++;
+        };
+        r.onend = function () {
+          if (sess) base = (base + sess).replace(/\s*$/, " ");
+          if (!sess && Date.now() - t0 < 500) fails++;
+          if (stopped || fails >= 3 || Date.now() - heard > 60000) { finish(); return; }
+          try { one(); } catch (e) { finish(); }
+        };
+        rec = r; r.start();
+      };
+      one();
     });
   }
 
@@ -202,7 +219,7 @@
     /* голос */
     canDictate: function () { return !!SR; },
     dictate: dictate,
-    stopDictation: function () { if (rec) rec.stop(); return Promise.resolve(); },
+    stopDictation: function () { return rec ? Promise.resolve(rec.__stop()) : Promise.resolve(); }, // чекає, доки допишуться останні слова
 
     /* фокус */
     inFocus: function (id) { var r = recById(id); return !!(r && r.focus); },
