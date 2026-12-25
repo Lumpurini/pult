@@ -18,7 +18,8 @@
       <form id="f">
         <div class="fld"><label for="role">Який агент</label>
           <select id="role"><option value="queue">Агент черги</option><option value="advisor">Радник</option><option value="analyst">Аналітик фокусів</option><option value="alarms">Агент тривог</option></select></div>
-        <div class="fld"><label for="trig">Номер задачі (починається з trig_)</label><input id="trig" required autocomplete="off" placeholder="trig_..."></div>
+        <div class="fld"><label for="trig">Номер задачі (починається з trig_)</label><input id="trig" required autocomplete="off" placeholder="trig_...">
+          <p class="hint">Не бачите номера? Відкрийте задачу в Claude, скопіюйте адресу сторінки з рядка браузера й вставте сюди повністю: номер візьмемо з неї. Якщо в адресі його немає, спитайте номер у Claude, який створював задачу.</p></div>
         <div class="fld"><label for="tok">Ключ запуску (починається з sk-ant-)</label><input id="tok" type="password" required autocomplete="off" placeholder="sk-ant-..."></div>
         <button type="submit">Підключити</button>
       </form>
@@ -51,7 +52,7 @@
   call({ op: "list" }).then(show).catch(function (e) { if (e.why === "not_signed_in" || e.why === "no_access") { $("out").hidden = false; say(WHY[e.why]); } else say("Не вдалося з'єднатися з пультом.", true); });
   $("f").addEventListener("submit", function (ev) {
     ev.preventDefault(); say("Підключаю…");
-    call({ role: $("role").value, routine_id: $("trig").value, token: $("tok").value }).then(function (j) {
+    call({ role: $("role").value, routine_id: ($("trig").value.match(/trig_[A-Za-z0-9]+/) || [$("trig").value])[0], token: $("tok").value }).then(function (j) {
       $("tok").value = ""; $("trig").value = ""; show(j); say("Готово: агента підключено. Ключ збережено на сервері пульта, тут він більше не показується.");
     }).catch(function (e) { say(WHY[e.why] || "Не вдалося підключити.", true); });
   });
