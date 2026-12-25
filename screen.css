@@ -630,3 +630,9 @@ body.lfoc .pl.dim .pf{opacity:.6}
 .fqwhen input{height:34px;padding:0 8px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink);font:inherit;color-scheme:dark}
 .fqbar{align-items:center;flex-wrap:wrap}
 .fql{list-style:none;counter-reset:q;padding-left:0}.fql li{counter-increment:q}.fql li::before{content:counter(q) ".";flex:0 0 20px;font-size:14px;line-height:1.45;color:var(--mute)}
+/* план + уже зроблене: зведення над чергою */
+.chat.review .chh,.chat.review .jtabs{order:-2}
+.chat.review .ainfo.donerep{order:-1;max-height:45%;margin-bottom:8px}
+.ainfo .reph{font-weight:700;color:var(--green)}.ainfo .reph.bad{color:var(--p1);margin-top:6px}
+.ainfo .ar.okr b{color:var(--green)}
+.ainfo .repq{margin-top:6px;padding-top:8px;border-top:1px solid var(--line);font-weight:700;color:var(--acc)}

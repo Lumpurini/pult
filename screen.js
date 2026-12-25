@@ -380,7 +380,7 @@ function drawAgent(){
   if(U.amsg){line(U.amsg);if(U.aerr)box.className="ainfo err";}
   else if(busy)line(st==="asked"?"Буджу агента…":(st==="planning"?"Агент читає чергу…":"Агент виконує план…"));
   else if(plan){
-    line("План готовий");
+    fdPlanInfo(box,a);
   }
   else if(st==="error"){line("Агент: "+(a.note||"помилка"));box.className="ainfo err";}
   else if(st==="done"){
@@ -409,7 +409,7 @@ function agentClick(){
   U.aerr=false;
   if(!plan){
     U.amsg="Буджу агента…";drawAgent();$("agent").disabled=true;
-    (U.wait=true,window.pult).agentRun("plan").then(function(){U.amsg="Агент працює. План за 1–2 хв.";drawAgent();$("agent").disabled=true;},agentFail("Агента не вдалося розбудити. "));
+    (U.wait=true,window.pult).agentRun("plan").then(function(){U.amsg="Агент працює, зазвичай 1–2 хвилини.";drawAgent();$("agent").disabled=true;},agentFail("Агента не вдалося розбудити. "));
     return;
   }
   syncFix();
@@ -455,16 +455,16 @@ function drawQueue(){
     if(pi){
       var qp=el("div","qp"+(pi.can===false?" no":""));
       if(pi.understood){qp.appendChild(el("b",null,"Зрозумів: "));qp.appendChild(document.createTextNode(pi.understood));qp.appendChild(el("br"));}
-      qp.appendChild(el("b",null,pi.can===false?"Не виконаю: ":"Зроблю: "));qp.appendChild(document.createTextNode(pi.action||""));
+      qp.appendChild(el("b",null,fdAsk(pi)?"Питання: ":(pi.can===false?"Не можу: ":"Зроблю: ")));qp.appendChild(document.createTextNode(pi.action||""));
       m.appendChild(qp);
       if(ag.state==="plan"){
         var d=U.dec[c.id],row=el("div","qd");
         var mk=function(key,label){var b=el("button","d-"+key+(d===key?" on":""),label);b.type="button";b.onclick=function(e){e.stopPropagation();U.dec[c.id]=d===key?null:key;drawQueue();if(U.dec[c.id]==="fix"){var f=$("queue").querySelector('[data-fix="'+c.id+'"]');if(f)f.focus();}};row.appendChild(b);};
-        if(pi.can!==false)mk("yes","Так");mk("no","Ні");mk("fix","Змінити");
+        var ask=fdAsk(pi);if(pi.can!==false)mk("yes","Так");if(ask)mk("fix","Відповісти");mk("no",pi.can===false?"Прибрати":"Ні");if(!ask)mk("fix","Змінити");
         m.appendChild(row);
         if(d)it.className="qi "+d;
         if(d==="fix"){
-          var fx=el("textarea","qfix");fx.setAttribute("data-fix",c.id);fx.placeholder="Як змінити";fx.value=U.fix[c.id]||"";
+          var fx=el("textarea","qfix");fx.setAttribute("data-fix",c.id);fx.placeholder=fdAsk(pi)?"Ваша відповідь агенту":"Як змінити";fx.value=U.fix[c.id]||"";
           var upd=function(){U.fix[c.id]=fx.value;drawAgent();};
           fx.oninput=upd;fx.onkeyup=upd;fx.onchange=upd;fx.onblur=function(){upd();if(U.qdirty)setTimeout(drawQueue,0);};
           fx.onkeydown=function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendFix(c,fx.value);}};
@@ -1120,7 +1120,7 @@ function fdDrawer(open){
   var was=sd.classList.contains("dopen");
   sd.classList.toggle("dopen",!!open);
   if(open&&!was)fjSetTab("say");else fjSetTab(fj().tab);
-  if(open&&!was)setTimeout(function(){var ch=$("chat");if(ch&&ch.classList.contains("review"))fjSetTab("queue");},0);
+  if(open)setTimeout(function(){var ch=$("chat");if(ch&&ch.classList.contains("review"))fjSetTab("queue");},0);
 }
 /* після відправки: колонка лишається, нова вказівка спалахує */
 function fdSent(){
@@ -1486,7 +1486,7 @@ function fdDoneClose(a,bad){
   if(bad||FD_DONE===a.at)return;
   var first=FD_DONE===null;FD_DONE=a.at;
   if(first&&Date.now()-FD_T0<5000)return; /* старий результат при відкритті */
-  setTimeout(function(){if(U.rec)return;var t=$("cmdtxt");if(t&&t.value.trim())return;setChat(false);fdToast("Агент черги: готово");},1800);
+  setTimeout(function(){if(U.rec)return;var t=$("cmdtxt");if(t&&t.value.trim())return;setChat(false);var n=(a.report||[]).length;fdToast(n?"Агент черги: зроблено "+n+". Деталі в журналі":"Агент черги: готово");},1800);
 }
 
 /* ===== Тривоги: агент знаходить тривожні задачі, людина ставить 1–3 зірки або «Не тривога» ===== */
@@ -1586,6 +1586,24 @@ function fanQuestions(st,key,sc){
 /* поле вказівки росте разом з текстом */
 function fdGrow(ta){if(!ta||ta.tagName!=="TEXTAREA")return;ta.style.height="auto";var mx=Math.round(window.innerHeight*0.45);ta.style.height=Math.min(mx,Math.max(ta.scrollHeight,64))+"px";ta.style.overflowY=ta.scrollHeight>mx?"auto":"hidden";}
 document.addEventListener("input",function(e){var t=e.target;if(t&&t.tagName==="TEXTAREA"&&t.closest(".fped"))fdGrow(t);},true);
+
+/* план агента: зверху вже зроблене в цьому запуску, нижче рядки, що чекають рішення */
+function fdRepRow(r){
+  var row=el("div","ar"+(r.ok?" okr":""));row.appendChild(el("b",null,r.ok?"✓":"✗"));row.appendChild(el("span",null,r.text||""));
+  if(r.url&&String(r.url).indexOf("https://")===0){var l=el("a","nl","N");l.href=r.url;l.target="_blank";l.rel="noopener";l.title="Відкрити в Notion";l.setAttribute("aria-label","Відкрити в Notion");row.appendChild(l);}
+  if(!r.ok)row.style.color="var(--p1)";return row;
+}
+function fdPlanInfo(box,a){
+  var rep=a.report||[],n=(a.items||[]).length;
+  if(!rep.length){box.appendChild(el("div",null,"План готовий"));return;}
+  box.classList.add("donerep");
+  var ok=rep.filter(function(r){return r.ok;}),bad=rep.filter(function(r){return !r.ok;});
+  if(ok.length){box.appendChild(el("div","reph","Зроблено · "+ok.length));ok.forEach(function(r){box.appendChild(fdRepRow(r));});}
+  if(bad.length){box.appendChild(el("div","reph bad","Не вийшло · "+bad.length));bad.forEach(function(r){box.appendChild(fdRepRow(r));});}
+  box.appendChild(el("div","repq","Потрібне ваше рішення · "+n));
+}
+/* рядок плану, де агент питає, а не пропонує дію */
+function fdAsk(pi){return !!pi&&/\?\s*$/.test(String(pi.action||""));}
 
 function fdPoke(what){if(what==="feed")FD.ping=!U.feed;if(what==="analysis"){if(FAN.open)drawFan();var fb=document.querySelector(".fchip.fan");if(fb){var st=fanState(fanScope());fb.classList.toggle("busy",!!(st&&st.state==="thinking"));}return;}if(S.snap)softRender();}
 window.__fdpoke=fdPoke;
