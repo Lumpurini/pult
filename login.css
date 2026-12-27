@@ -1,5 +1,5 @@
 /* Вхід (зона архітектора) — усі правила лише всередині .login */
-.login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;background:#14171c;color:#e8eaed;font:16px/1.45 Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;background:#14171c;color:#e8eaed;font:16px/1.45 Onest,Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .login[hidden]{display:none}
 .login *{box-sizing:border-box}
 .login .card{width:100%;max-width:380px;background:#1d2128;border:1px solid #2c323b;border-radius:14px;padding:28px}

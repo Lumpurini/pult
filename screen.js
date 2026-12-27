@@ -552,9 +552,10 @@ function tabsFor(sc){
 }
 function tabRow(tabs){
   var r=el("div","tabs");
+  var sg=el("div","sgm");r.appendChild(sg);
   tabs.forEach(function(t){
     var b=el("button",U.tab===t[0]?"sel":null);b.type="button";b.appendChild(document.createTextNode(t[1]));b.appendChild(el("small",null,t[2]));
-    b.onclick=function(){U.tab=t[0];render();};r.appendChild(b);
+    b.onclick=function(){U.tab=t[0];render();};sg.appendChild(b);
   });
   r.appendChild(focusChips());
   return r;
@@ -570,10 +571,15 @@ function plate(o){
   var bs=el("div","pb"),fb=focBtn(o.kind,o.id);if(fb)bs.appendChild(fb);
   bs.appendChild(micBtn({type:o.kind,id:o.id},o.name));h.appendChild(bs);
   top.appendChild(h);if(o.desc&&o.kind!=="contour"&&o.kind!=="direction")top.appendChild(el("div","pd",o.desc));p.appendChild(top);
-  if(o.chart){
-    var bars=el("div","bars"),mx=Math.max.apply(null,o.chart.map(function(c){return c.n;}).concat([1]));
-    o.chart.forEach(function(c){var bc=el("div","bc");bc.title=c.label+": "+c.n;bc.appendChild(el("b",null,c.n||""));var bi=el("i");bi.style.background=c.col;bi.style.height=Math.round(c.n/mx*100)+"%";bi.style.flex="0 1 "+Math.round(c.n/mx*100)+"%";if(!c.n)bi.style.opacity=".25";bc.appendChild(bi);bars.appendChild(bc);});
-    top.style.flex="0 0 auto";p.appendChild(bars);
+  if(o.cnt!=null&&!o.dense){
+    var kv=el("div","kv",String(o.cnt));kv.appendChild(el("small",null,tfoot(o.cnt).replace(/^\d+\s*/,"")));
+    if(o.late){var lp=el("span","lpill",plur(o.late,"прострочена","прострочені","прострочених"));kv.appendChild(lp);}
+    p.appendChild(kv);
+  }
+  if(o.chart&&!o.dense){
+    var bars=el("div","mc"),mx=Math.max.apply(null,o.chart.map(function(c){return c.n;}).concat([1]));
+    o.chart.forEach(function(c,k){var bc=el("div","mcc k"+k);bc.title=c.label+": "+c.n;var tr=el("span");if(c.n){tr.appendChild(el("b",null,c.n));var bi=el("i");bi.style.height="calc((100% - 20px)*"+(c.n/mx).toFixed(3)+")";tr.appendChild(bi);}bc.appendChild(tr);bc.appendChild(el("em",null,c.label));bars.appendChild(bc);});
+    top.style.flex="0 0 auto";p.appendChild(bars);p.classList.add("big");
   }
   var f=el("div","pf"),fl=el("span",null,o.foot||"");if(o.late){var lb=el("b","lt");lb.title=plur(o.late,"прострочена задача","прострочені задачі","прострочених задач");lb.appendChild(svg("clock",13,2.4));lb.appendChild(document.createTextNode(o.late));fl.appendChild(lb);}f.appendChild(fl);if(o.dense){h.removeChild(bs);f.appendChild(bs);}p.appendChild(f);fdPlateBadge(p,o);
   var act=function(){
@@ -583,19 +589,20 @@ function plate(o){
   p.onclick=act;p.onkeydown=function(e){if(e.target===p&&(e.key==="Enter"||e.key===" ")){e.preventDefault();act();}};
   return p;
 }
+function prChart(L){return PRIO.map(function(pr){return {label:pr,n:L.filter(function(t){return t.prio===pr;}).length};});}
 function tfoot(n){return n?plur(n,"задача","задачі","задач"):"задач немає";}
 function gridOf(sc,ix){
   var s=S.snap,items=[],only=false;U.ltasks=sc.tasks;
   if(U.tab==="contours"){
     s.contours.slice().sort(function(a,b){return a.name.localeCompare(b.name,"uk");}).forEach(function(c){
-      var n=lens(ix.top.filter(function(t){return inContour(t,c.id,ix);})).length;
-      items.push({kind:"contour",id:c.id,name:c.name,who:c.resp.join(", ")||"без відповідального",desc:c.short,foot:tfoot(n),col:CC[cnum(c)],dim:lensOn()&&!n&&!owns((c.respIds||[]).concat(c.helperIds||[])),open:function(e){go(c.id,null,e);}});
+      var TS=lens(ix.top.filter(function(t){return inContour(t,c.id,ix);})),n=TS.length;
+      items.push({late:TS.filter(late).length,chart:prChart(TS),cnt:n,kind:"contour",id:c.id,name:c.name,who:c.resp.join(", ")||"без відповідального",desc:c.short,foot:tfoot(n),col:CC[cnum(c)],dim:lensOn()&&!n&&!owns((c.respIds||[]).concat(c.helperIds||[])),open:function(e){go(c.id,null,e);}});
     });
   }else if(U.tab==="dirs"){
     var ord={};s.contours.forEach(function(c){ord[c.id]=c.name;});
     sc.dirs.slice().sort(function(a,b){return (ord[a.contour]||"я").localeCompare(ord[b.contour]||"я","uk")||a.name.localeCompare(b.name,"uk");}).forEach(function(d){
-      var n=lens(sc.tasks.filter(function(t){return t.dirs.indexOf(d.id)>=0;})).length;
-      items.push({kind:"direction",id:d.id,name:d.name,who:d.owner.join(", ")||"без власника",desc:d.short,late:lateN("dirs",d.id),foot:tfoot(n),col:CC===CC2?dcol(d):ccol(d.contour),dim:lensOn()&&!n&&!(only&&F.on(d.id))&&!owns(d.ownerIds),open:function(e){go(d.contour||"company",d.id,e);}});
+      var TS=lens(sc.tasks.filter(function(t){return t.dirs.indexOf(d.id)>=0;})),n=TS.length;
+      items.push({chart:prChart(TS),cnt:n,kind:"direction",id:d.id,name:d.name,who:d.owner.join(", ")||"без власника",desc:d.short,late:TS.filter(late).length,foot:tfoot(n),col:CC===CC2?dcol(d):ccol(d.contour),dim:lensOn()&&!n&&!(only&&F.on(d.id))&&!owns(d.ownerIds),open:function(e){go(d.contour||"company",d.id,e);}});
     });
   }else if(U.tab==="people"){
     sc.people.forEach(function(p){
@@ -603,7 +610,7 @@ function gridOf(sc,ix){
       var mine=lens(sc.tasks.filter(function(t){return (t.respIds||[]).indexOf(p.id)>=0;}));
       var chart=PRIO.map(function(pr){return {label:pr,n:mine.filter(function(t){return t.prio===pr;}).length,col:PC[pr]};});
       var hasStage=sc.tasks.some(function(t){return t.stage;}),work=mine.filter(function(t){return t.stage==="work";}).length;
-      items.push({kind:"person",id:p.id,name:p.name,chart:chart,foot:tfoot(mine.length)+(hasStage&&mine.length?" · в роботі "+work:""),sel:U.lp===p.id,open:function(){U.lp=p.id;U.tab="tasks";U.flash=true;render();}});
+      items.push({cnt:mine.length,late:mine.filter(late).length,kind:"person",id:p.id,name:p.name,chart:chart,foot:tfoot(mine.length)+(hasStage&&mine.length?" · в роботі "+work:""),sel:U.lp===p.id,open:function(){U.lp=p.id;U.tab="tasks";U.flash=true;render();}});
     });
   }else if(U.tab==="inis"){
     sc.inis.forEach(function(i){
@@ -1014,15 +1021,15 @@ function drawFeed(main){
   var by=function(s){return rows.filter(function(e){return e.state===s;});};
   var nw=by("new"),lt=by("later"),tr=by("trash"),list=FD.tab==="new"?nw:FD.tab==="later"?lt:tr;
   var al=faRows();if(al===null&&FD.tab==="alarm")FD.tab="new";
-  var hd=el("div","fh"),live=el("span","live");live.appendChild(el("span","dot"));live.appendChild(document.createTextNode("Стрічка"));live.title="Стрічка подій: оновлюється сама";hd.appendChild(live);
+  var hd=el("div","fh"),live=el("span","live");live.appendChild(el("span","dot"));live.appendChild(document.createTextNode("Стрічка"));live.title="Стрічка подій: оновлюється сама";hd.appendChild(live);var sg=el("div","sgm");hd.appendChild(sg);
   [["new","Нові",nw.length,0],["later","Відкладені",lt.length,1],["trash","Кошик",tr.length,0]].forEach(function(t){
     var b=el("button","t"+(FD.tab===t[0]?" sel":""));b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",FD.tab===t[0]?"true":"false");b.appendChild(document.createTextNode(t[1]));
     if(t[3]){if(t[2]){var ho=el("span","hot",String(t[2]));ho.setAttribute("aria-label",plur(t[2],"відкладена подія","відкладені події","відкладених подій"));b.appendChild(ho);}}else b.appendChild(el("small",null,String(t[2])));
-    b.onclick=function(){FD.tab=t[0];render();};hd.appendChild(b);
+    b.onclick=function(){FD.tab=t[0];render();};sg.appendChild(b);
   });
   if(al!==null){var ab=el("button","t alarm"+(FD.tab==="alarm"?" sel":""));ab.type="button";ab.setAttribute("role","tab");ab.setAttribute("aria-selected",FD.tab==="alarm"?"true":"false");ab.appendChild(document.createTextNode("Тривоги"));
     if(al.length){var ah=el("span","hot",String(al.length));ah.setAttribute("aria-label",plur(al.length,"тривога","тривоги","тривог"));ab.appendChild(ah);}else ab.appendChild(el("small",null,"0"));
-    ab.onclick=function(){FD.tab="alarm";render();};hd.appendChild(ab);}
+    ab.onclick=function(){FD.tab="alarm";render();};sg.appendChild(ab);}
   var n=0;try{n=window.pult.feedDay()||0;}catch(e){}
   var pg=el("span","prog","Розібрано "+n+" з "+(n+nw.length)),bar=el("i"),fill=el("b");fill.style.width=(n/Math.max(1,n+nw.length)*100)+"%";bar.appendChild(fill);pg.appendChild(bar);hd.appendChild(pg);
   hd.setAttribute("role","tablist");hd.setAttribute("aria-label","Стрічка подій");
