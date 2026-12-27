@@ -38,7 +38,7 @@ var CC1={"0":"#d9d2c0","1":"#ec8fb4","2":"#7db4ee","3":"#5fcf9c","4":"#e3c85a","
 var CC2={"0":"#d0d0d0","1":"#ff4f93","2":"#3f8cff","3":"#27c768","4":"#ffd21f","5":"#e0762a","6":"#2fd0e6","7":"#a45cff"};
 var CC=CC2;
 var PC={"Критично":"var(--p1)","Терміново":"var(--p2)","Важливо":"var(--p3)","Планово":"var(--p4)"};
-var KIND={task:"Задача",contour:"Контур",direction:"Напрям",company:"Компанія",node:"Вузол",initiative:"Ініціатива",person:"Людина",focus:"Фокус",air:"Без адреси",auto:"Автоматизація"};
+var KIND={task:"Задача",contour:"Контур",direction:"Напрям",company:"Компанія",node:"Вузол",initiative:"Ініціатива",person:"Людина",focus:"Фокус",air:"Без адреси",auto:"Автоматизація",doc:"Документ"};
 var IC={
   mic:'<rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M12 18v3"></path>',
   target:'<circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="4"></circle><circle cx="12" cy="12" r="1"></circle>',
@@ -344,6 +344,7 @@ function targetName(t){
   var src={contour:s.contours,direction:s.directions,node:s.nodes,initiative:s.initiatives,person:s.people,task:s.tasks.concat(S.closed||[]),auto:s.autos}[t.type];
   var x=byIdIn(src,t.id);
   if(x)return x.name||x.title||"";
+  if(t.name)return t.name;
   if(t.type==="focus"){var f=null;["company"].concat(s.contours.map(function(c){return c.id;}),s.directions.map(function(d){return d.id;})).some(function(l){f=byIdIn(window.pult.focuses(l),t.id);return !!f;});return f?f.text:"";}
   return "";
 }
@@ -707,8 +708,8 @@ function taskList(sc,ix){
 /* Вікно по центру екрана */
 function openModal(m){
   U.modal=m;
-  if(m.kind==="task"){
-    var t=(S.snap.tasks.concat(S.closed||[])).filter(function(x){return x.id===m.id;})[0];
+  if(m.kind==="task"||m.kind==="page"){
+    var t=m.kind==="page"?{id:m.id}:(S.snap.tasks.concat(S.closed||[])).filter(function(x){return x.id===m.id;})[0];
     var cur=S.det[m.id]||(S.det[m.id]={});
     if(t&&!cur.data&&!cur.loading){
       cur.loading=true;cur.error=null;
@@ -753,10 +754,11 @@ function drawModal(){
       var pool=s.directions.concat(s.contours,s.initiatives,s.nodes,all,s.autos),names=ids.map(function(id){var x=byIdIn(pool,id);return x&&(x.name||x.title);}).filter(Boolean);
       if(names.length){b.appendChild(el("div","lbl","До цього фокуса веде"));names.forEach(function(n){var r=el("div","row");r.appendChild(fmark());r.appendChild(el("span",null,n));b.appendChild(r);});}
     }
-  }else if(m.kind==="task"){
-    var t=byIdIn(all,m.id);if(!t){U.modal=null;return;}
+  }else if(m.kind==="task"||m.kind==="page"){
+    var pg=m.kind==="page",t=pg?{title:m.name}:byIdIn(all,m.id);if(!t){U.modal=null;return;}
     w.style.borderTopColor=PC[t.prio]||"var(--line)";
     hl.appendChild(el("div","wn",t.title));
+    if(pg)hl.appendChild(el("div","wm",m.label));else
     hl.appendChild(el("div","wm",[t.resp.join(", ")||"без відповідального",t.prio||"без важливості",fmtDate(t.due),t.status||""].filter(Boolean).join(" · ")));
     var d=S.det[m.id]||{};
     if(d.loading)b.appendChild(el("div",null,"Читаю з Notion…"));
@@ -871,7 +873,14 @@ function fdCol(ev){
   var t=fdTask(ev);if(!t||!S.snap)return "var(--line)";
   var d=byIdIn(S.snap.directions,(t.dirs||[])[0]);return d?ccol(d.contour):"var(--line)";
 }
+/* Подія не по задачі: документ, ініціатива, вузол, автоматизація, напрям, контур */
+function fdNT(ev){return !!(ev.kind&&ev.kind!=="task"&&KIND[ev.kind]);}
+function fdTarget(ev){
+  if(!fdNT(ev))return {type:"task",id:(fdTask(ev)||{}).id||ev.page_id};
+  return {type:ev.kind,id:"https://app.notion.com/p/"+fdKey(ev.page_id),name:ev.title||""};
+}
 function fdWhere(ev){
+  if(fdNT(ev))return [KIND[ev.kind]];
   var t=fdTask(ev);if(!t||!S.snap)return [];
   var d=byIdIn(S.snap.directions,(t.dirs||[])[0]),c=d&&byIdIn(S.snap.contours,d.contour);
   return [c&&c.name,d&&d.name].filter(Boolean);
@@ -903,7 +912,7 @@ var FK={new:"Нова задача",comment:"Коментар",due:"Термін
 function fdChip(kind,label,val){var x=el("span","chip k-"+kind);x.appendChild(el("b",null,label));if(val)x.appendChild(el("span",null,val));return x;}
 function fdChips(ev){
   var ch=ev.changes||[],out=[];
-  if(ev.event==="created")return [fdChip("new","Нова задача")];
+  if(ev.event==="created")return [fdChip("new",fdNT(ev)?"Новий запис":"Нова задача")];
   if(ev.event==="comment"){
     var cm=fdComments(ev);if(!cm.length)return [fdChip("comment","Новий коментар")];
     var cb=el("button","chip k-comment cmt"+(FD.cm&&FD.cm[ev.id]?" open":""));cb.type="button";cb.setAttribute("aria-expanded",FD.cm&&FD.cm[ev.id]?"true":"false");
@@ -956,7 +965,7 @@ function fdCard(ev){
   var foot=el("div","foot");foot.appendChild(meta);m.appendChild(foot);c.appendChild(m);
   var a=el("div","acts"),adv=fdAdvice(ev),ast=adv&&adv.state;
   var openN=function(){window.open("https://app.notion.com/p/"+fdKey(ev.page_id),"_blank");FD.seen[ev.id]=1;try{window.pult.feedOpened(ev.id);}catch(e){}nb.classList.add("seen");nb.title="Ви вже відкривали в Notion";};
-  var nb=ibtn("ext",(ev.opened_at||FD.seen[ev.id])?"Ви вже відкривали в Notion":"Відкрити задачу в Notion",openN,(ev.opened_at||FD.seen[ev.id])?"seen":"");
+  var nb=ibtn("ext",(ev.opened_at||FD.seen[ev.id])?"Ви вже відкривали в Notion":"Відкрити в Notion",openN,(ev.opened_at||FD.seen[ev.id])?"seen":"");
   if(FD.tab==="trash"){
     a.appendChild(nb);
     var rb=el("button","btn");rb.type="button";rb.appendChild(svg("back",14));rb.appendChild(document.createTextNode(" Повернути"));
@@ -972,8 +981,8 @@ function fdCard(ev){
       Promise.resolve().then(function(){return window.pult.advise(ev.id);}).catch(function(e){say2("Радника не розбуджено. "+((e&&e.message)||""));}).then(render);
     };
     if(fdHas("advisor")||ready)a.appendChild(ab);
-    a.appendChild(micBtn({type:"task",id:(fdTask(ev)||{}).id||ev.page_id},ev.title));
-    a.appendChild(ibtn("doc","Опис і коментарі",function(){var t=fdTask(ev);if(t)openModal({kind:"task",id:t.id});else msg("Цієї задачі немає в копії пульта, відкрийте її в Notion");}));
+    a.appendChild(micBtn(fdTarget(ev),ev.title));
+    a.appendChild(ibtn("doc","Опис і коментарі",function(){if(fdNT(ev)){openModal({kind:"page",id:fdTarget(ev).id,name:ev.title||"Без назви",label:KIND[ev.kind]});return;}var t=fdTask(ev);if(t)openModal({kind:"task",id:t.id});else msg("Цієї задачі немає в копії пульта, відкрийте її в Notion");}));
     a.appendChild(nb);
     if(FD.tab==="new")a.appendChild(ibtn("later","Відкласти",fdAct(function(id){return window.pult.feedLater(id);},ev,c)));
     else a.appendChild(ibtn("back","Повернути в нові",fdAct(function(id){return window.pult.feedBack(id);},ev,c)));
@@ -988,13 +997,13 @@ function fdCard(ev){
     c.appendChild(cw);
   }
   if(FD.tab!=="trash"&&(ast==="waiting"||ast==="thinking")){
-    var t=el("div","adv think");t.innerHTML='<span class="dots"><i></i><i></i><i></i></span>';t.appendChild(el("span",null,"Радник читає задачу й історію. Зазвичай 1–3 хвилини, можна працювати далі."));c.appendChild(t);
+    var t=el("div","adv think");t.innerHTML='<span class="dots"><i></i><i></i><i></i></span>';t.appendChild(el("span",null,""+(fdNT(ev)?"Радник читає запис і коментарі.":"Радник читає задачу й історію.")+" Зазвичай 1–3 хвилини, можна працювати далі."));c.appendChild(t);
   }
   if(FD.tab!=="trash"&&ast==="error"){c.appendChild(el("div","adv errb","Радник не відповів. Натисніть «Спробувати ще»."));}
   if(FD.tab!=="trash"&&ast==="ready"&&!FD.folded[ev.id]){
     var p=el("div","adv"),hh=el("div","h");hh.appendChild(svg("spark",13));hh.appendChild(document.createTextNode(" Порада радника"));p.appendChild(hh);
     String(adv.text||"").split(/\n+/).forEach(function(s){if(s.trim())p.appendChild(el("p",null,s));});
-    p.appendChild(fdProps((adv.proposals||[]).slice(0,3),{key:"adv|"+ev.id,source:"advice",feed_id:ev.id,context:"Порада по задачі «"+(ev.title||"")+"»",ownPh:"Ваше рішення по цій задачі: голосом або текстом",redraw:render}));
+    p.appendChild(fdProps((adv.proposals||[]).slice(0,3),{key:"adv|"+ev.id,source:"advice",feed_id:ev.id,context:(fdNT(ev)?"Порада, "+KIND[ev.kind].toLowerCase()+" «":"Порада по задачі «")+(ev.title||"")+"»",ownPh:fdNT(ev)?"Ваше рішення: голосом або текстом":"Ваше рішення по цій задачі: голосом або текстом",redraw:render}));
     var ar=el("div","ar"),fb=el("button",null,"Згорнути");fb.type="button";fb.onclick=function(){FD.folded[ev.id]=1;render();};ar.appendChild(fb);p.appendChild(ar);
     c.appendChild(p);
   }
