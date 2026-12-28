@@ -378,9 +378,7 @@
   };
   // Коментар одразу в Notion від імені людини; people — id з snapshot().people, кого згадати.
   // opt.replyTo (id коментаря з details) або opt.feed (id картки стрічки): відповідь у те саме обговорення.
-  // Вимкнено, доки інтеграція «Пульт» не має права писати коментарі: без цієї функції екран ставить коментар у чергу агенту.
-  var COMMENT_WRITE = false;
-  if (COMMENT_WRITE) window.pult.addComment = function (id, text, people, opt) {
+  window.pult.addComment = function (id, text, people, opt) {
     return call("task-act", { op: "comment", id: id, text: text, people: people || [], replyTo: (opt && opt.replyTo) || null, feed: (opt && opt.feed) || null });
   };
 })();
