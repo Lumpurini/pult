@@ -770,9 +770,11 @@ function drawModal(){
       var desc=el("div");desc.appendChild(el("div","lbl","Опис"));desc.appendChild(mdView(d.data.text));
       var com=el("div");com.appendChild(el("div","lbl","Коментарі"+(d.data.commentCount>d.data.comments.length?" · останні "+d.data.comments.length+" з "+d.data.commentCount:d.data.comments.length?" · "+d.data.comments.length:"")));
       if(!d.data.comments.length)com.appendChild(el("div",null,"Коментарів немає"));
-      d.data.comments.forEach(function(c){var ce=el("div","cm");ce.appendChild(el("b",null,c.who+" · "+fmtDate(c.at)));ce.appendChild(document.createTextNode(c.text));com.appendChild(ce);});
+      d.data.comments.forEach(function(c){var ce=el("div","cm");ce.appendChild(el("b",null,c.who+" · "+fmtDate(c.at)));ce.appendChild(document.createTextNode(c.text));if(c.id&&window.pult.addComment){var rb=el("button","cmre","Відповісти");rb.type="button";rb.onclick=function(){cmReply(m,c);};ce.appendChild(rb);}com.appendChild(ce);});
       if(m.part==="c"){b.appendChild(com);b.appendChild(desc);}else{b.appendChild(desc);b.appendChild(com);}
     }
+  }else if(m.kind==="result"){
+    rsForm(m,hl,b);
   }else if(m.kind==="initiative"){
     var i=byIdIn(s.initiatives,m.id);if(!i){U.modal=null;return;}
     hl.appendChild(el("div","wn",i.name));
@@ -797,6 +799,7 @@ function drawModal(){
   var x=ibtn("x","Закрити",closeModal);hb.appendChild(x);h.appendChild(hb);
   w.appendChild(h);w.appendChild(b);if(m.kind==="task"||m.kind==="page")w.appendChild(cmForm(m));sc.appendChild(w);host.appendChild(sc);
   if(m.write){var wf=w.querySelector(".cmf textarea");if(wf){wf.focus();b.scrollTop=b.scrollHeight;return;}}
+  if(m.kind==="result")return;
   if(m.kind!=="focus"||!(m.edit||!window.pult.focuses(m.layer).some(function(f){return (f.order||1)===m.order;}))){try{x.focus();}catch(e){}}
 }
 
@@ -1003,7 +1006,7 @@ function fdCard(ev){
     };
     if(fdHas("advisor")||ready)a.appendChild(ab);
     a.appendChild(micBtn(fdTarget(ev),ev.title));
-    a.appendChild(ibtn("doc","Опис і коментарі",function(){if(fdNT(ev)){openModal({kind:"page",id:fdTarget(ev).id,name:ev.title||"Без назви",label:KIND[ev.kind]});return;}var t=fdTask(ev);if(t)openModal({kind:"task",id:t.id});else msg("Цієї задачі немає в копії пульта, відкрийте її в Notion");}));
+    a.appendChild(ibtn("doc","Опис і коментарі",function(){if(fdNT(ev)){openModal({kind:"page",id:fdTarget(ev).id,name:ev.title||"Без назви",label:KIND[ev.kind],feed:ev.id});return;}var t=fdTask(ev);if(t)openModal({kind:"task",id:t.id,feed:ev.id});else msg("Цієї задачі немає в копії пульта, відкрийте її в Notion");}));
     a.appendChild(nb);
     if(FD.tab==="new")a.appendChild(ibtn("later","Відкласти",fdAct(function(id){return window.pult.feedLater(id);},ev,c)));
     else a.appendChild(ibtn("back","Повернути в нові",fdAct(function(id){return window.pult.feedBack(id);},ev,c)));
@@ -1081,10 +1084,24 @@ function mnMeta(m,t){
     Promise.resolve(window.pult.statuses(t.auto?"auto":"task")).then(function(L){
       openPop(s,"Статус",(L||[]).map(function(x){return {text:x,sel:x===t.status,fn:function(){
         if(x===t.status)return;s.textContent=x;s.classList.add("wait");s.disabled=true;
-        Promise.resolve().then(function(){return window.pult.setStatus(t.id,x);}).then(function(){msg("Статус змінено: «"+x+"»");},function(er){msg("Статус не змінено. "+((er&&er.message)||""),true);}).then(function(){render();});
+        Promise.resolve().then(function(){return window.pult.setStatus(t.id,x);}).then(function(){msg("Статус змінено: «"+x+"»");},function(er){if(er&&er.code==="need_result"){openModal({kind:"result",id:t.id,name:t.title,status:x});return;}msg("Статус не змінено. "+((er&&er.message)||""),true);}).then(function(){render();});
       }};}));
     }).catch(function(er){msg("Статуси не завантажились. "+((er&&er.message)||""),true);});
   };
+}
+/* Закрити задачу можна лише з коротким результатом */
+function rsForm(m,hl,b){
+  hl.appendChild(el("div","wn",m.name));hl.appendChild(el("div","wm","Статус «"+m.status+"». Напишіть коротко, що вийшло: без цього задачу не закрити."));
+  var ta=el("textarea","foctxt"),row=el("div","wbtn"),go=el("button","go","Зберегти");ta.setAttribute("aria-label","Результат коротко");ta.placeholder="Результат (коротко)";ta.value=m.text||"";
+  var upd=function(){m.text=ta.value;go.disabled=!!m.busy||!ta.value.trim();};
+  var send=function(){if(m.busy||!ta.value.trim())return;m.busy=true;upd();
+    Promise.resolve().then(function(){return window.pult.setStatus(m.id,m.status,ta.value.trim());}).then(function(){msg("Статус змінено: «"+m.status+"»");if(U.modal===m)closeModal();render();},function(er){m.busy=false;upd();msg("Статус не змінено. "+((er&&er.message)||""),true);});};
+  ta.oninput=upd;ta.onkeydown=function(e){if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();send();}};
+  go.type="button";go.onclick=send;row.appendChild(go);b.appendChild(ta);b.appendChild(row);upd();setTimeout(function(){ta.focus();},0);
+}
+function cmReply(m,c){
+  var d=U.cm[m.id];d.re={id:c.id,who:c.who||""};if(c.person&&c.person!==mnId()&&byIdIn(S.snap.people,c.person))d.to[c.person]=1;
+  m.write=true;drawModal();
 }
 /* Коментар із вікна задачі. Є функція addComment: пише скрипт одразу. Немає: іде вказівкою в чергу */
 function cmForm(m){
@@ -1104,7 +1121,7 @@ function cmForm(m){
     var tx=ta.value.trim();if(!tx||d.busy)return;d.busy=true;upd();
     var ids=Object.keys(d.to),names=ids.map(function(i){return (byIdIn(S.snap.people,i)||{}).name;}).filter(Boolean),tk=byIdIn(S.snap.tasks,m.id);
     Promise.resolve().then(function(){
-      if(script)return window.pult.addComment(m.id,tx,ids);
+      if(script)return window.pult.addComment(m.id,tx,ids,d.re?{replyTo:d.re.id}:m.feed?{feed:m.feed}:{});
       return window.pult.say(tk?{type:"task",id:m.id}:{type:"auto",id:m.id,name:m.name||""},"Додай коментар, текст дослівно: «"+tx+"»"+(names.length?". Тегни: "+names.join(", "):""),{kind:"text"});
     }).then(function(){
       delete U.cm[m.id];msg(script?"Коментар надіслано":"Коментар поставлено в чергу агенту");
@@ -1114,6 +1131,7 @@ function cmForm(m){
   };
   ta.oninput=upd;ta.onkeydown=function(e){if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();send();}};
   go.type="button";go.onclick=send;row.appendChild(go);
+  if(d.re){var rr=el("div","cmrr");rr.appendChild(el("span",null,"Відповідь: "+d.re.who));var rx=ibtn("x","Не відповідати на цей коментар",function(){d.re=null;m.write=true;drawModal();});rr.appendChild(rx);f.appendChild(rr);}
   f.appendChild(ta);var bt=el("div","cmb");bt.appendChild(who);bt.appendChild(row);f.appendChild(bt);
   setTimeout(upd,0);return f;
 }
