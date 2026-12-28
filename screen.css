@@ -876,3 +876,9 @@ html body.lb .lens:not(.on) i [style*="111, 220"]{color:#41701a!important}
 /* 12 проміжок над підсумковим рядком */
 .grid{margin-bottom:0;padding-bottom:8px}
 @media (max-height:720px){.grid.dense{gap:8px}html body.s2 .grid.dense .pl{padding:9px 12px 8px;gap:3px;min-height:96px}.grid.dense .pn{line-height:17px}.grid.dense .pl .rdot{top:8px}.grid.dense .pf{gap:4px}.grid.dense .pf .lt{margin-left:4px}.grid.dense .pl .pb{gap:3px}}
+
+/* Мої задачі */
+.mtag{flex:none;font-size:12px;line-height:18px;padding:0 8px;border-radius:9px;background:var(--off);color:var(--ink)}
+.feed.mine{gap:8px}
+.feed.mine .grp.late,body.lb .feed.mine .grp.late{color:var(--lateg)}
+body{--lateg:#ff8f7e}body.lb{--lateg:#a8321c}
