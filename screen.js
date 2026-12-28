@@ -900,7 +900,7 @@ function fdCol(ev){
 /* Подія не по задачі: документ, ініціатива, вузол, автоматизація, напрям, контур */
 function fdNT(ev){return !!(ev.kind&&ev.kind!=="task"&&KIND[ev.kind]);}
 function fdTarget(ev){
-  if(!fdNT(ev))return {type:"task",id:(fdTask(ev)||{}).id||ev.page_id};
+  if(!fdNT(ev)){var tk=fdTask(ev);return tk?{type:"task",id:tk.id}:{type:"task",id:"https://app.notion.com/p/"+fdKey(ev.page_id),name:ev.title||""};}
   return {type:ev.kind,id:"https://app.notion.com/p/"+fdKey(ev.page_id),name:ev.title||""};
 }
 function fdWhere(ev){
@@ -1006,7 +1006,7 @@ function fdCard(ev){
     };
     if(fdHas("advisor")||ready)a.appendChild(ab);
     a.appendChild(micBtn(fdTarget(ev),ev.title));
-    a.appendChild(ibtn("doc","Опис і коментарі",function(){if(fdNT(ev)){openModal({kind:"page",id:fdTarget(ev).id,name:ev.title||"Без назви",label:KIND[ev.kind],feed:ev.id});return;}var t=fdTask(ev);if(t)openModal({kind:"task",id:t.id,feed:ev.id});else msg("Цієї задачі немає в копії пульта, відкрийте її в Notion");}));
+    a.appendChild(ibtn("doc","Опис і коментарі",function(){if(fdNT(ev)){openModal({kind:"page",id:fdTarget(ev).id,name:ev.title||"Без назви",label:KIND[ev.kind],feed:ev.id});return;}var t=fdTask(ev);if(t)openModal({kind:"task",id:t.id,feed:ev.id});else openModal({kind:"page",id:"https://app.notion.com/p/"+fdKey(ev.page_id),name:ev.title||"Без назви",label:"Задача",tt:"task",feed:ev.id});}));
     a.appendChild(nb);
     if(FD.tab==="new")a.appendChild(ibtn("later","Відкласти",fdAct(function(id){return window.pult.feedLater(id);},ev,c)));
     else a.appendChild(ibtn("back","Повернути в нові",fdAct(function(id){return window.pult.feedBack(id);},ev,c)));
@@ -1122,7 +1122,7 @@ function cmForm(m){
     var ids=Object.keys(d.to),names=ids.map(function(i){return (byIdIn(S.snap.people,i)||{}).name;}).filter(Boolean),tk=byIdIn(S.snap.tasks,m.id);
     Promise.resolve().then(function(){
       if(script)return window.pult.addComment(m.id,tx,ids,d.re?{replyTo:d.re.id}:m.feed?{feed:m.feed}:{});
-      return window.pult.say(tk?{type:"task",id:m.id}:{type:"auto",id:m.id,name:m.name||""},"Додай коментар, текст дослівно: «"+tx+"»"+(names.length?". Тегни: "+names.join(", "):""),{kind:"text"});
+      return window.pult.say(tk?{type:"task",id:m.id}:{type:m.tt||"auto",id:m.id,name:m.name||""},"Додай коментар, текст дослівно: «"+tx+"»"+(names.length?". Тегни: "+names.join(", "):""),{kind:"text"});
     }).then(function(){
       delete U.cm[m.id];msg(script?"Коментар надіслано":"Коментар поставлено в чергу агенту");
       if(U.modal!==m)return;
