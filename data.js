@@ -225,7 +225,9 @@
     },
     agentState: function () {
       var r = D.runs[0]; if (!r) return null;
-      return { state: r.state, at: ms(r.asked_at), items: (r.items || []).filter(function (x) { return r.state !== "plan" || !x.auto; }), report: r.report || [], note: r.note || null };
+      // у відкритому плані лишаємо тільки рядки, чиї вказівки ще в черзі: скасовані інакше тримали б чергу «План готовий» без кнопок
+      var live = {}; D.cmds.forEach(function (c) { live[c.id] = 1; });
+      return { state: r.state, at: ms(r.asked_at), items: (r.items || []).filter(function (x) { return r.state !== "plan" || (!x.auto && live[x.cmd]); }), report: r.report || [], note: r.note || null };
     },
 
     /* голос */
