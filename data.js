@@ -185,6 +185,18 @@
     onChange: function (fn) { fns.push(fn); },
     me: function () { return D.me ? { id: D.me.id, name: D.me.name } : null; },
     details: function (taskId) { return call("details", { id: taskId }); },
+    // статус задачі чи етап автоматизації; result — короткий результат, обов'язковий для «Готово», якщо в задачі його ще немає (code need_result)
+    setStatus: function (id, status, result) {
+      return call("task-act", { op: "status", id: id, status: status, result: result || null }).then(function (j) { return loadSnap().then(function () { return j; }); }, function (e) {
+        var T = { need_result: "Для «Готово» спершу потрібен короткий результат (поле «Результат (коротко)» у задачі).", not_yours: "Змінити статус може виконавець або той, хто поставив." };
+        throw { code: e && e.code, message: T[e && e.code] || "Notion не прийняв зміну." };
+      });
+    },
+    statuses: function (kind) {
+      if (kind === "task") return ["Нова", "В роботі", "Чекає", "На перевірці", "Готово", "Відкладена", "Скасовано"];
+      if (kind === "auto") return ["Нова ідея", "Дискавері", "План", "В роботі", "Тест", "Працює", "Відкладено", "Відхилено"];
+      return [];
+    },
     refresh: function () { return loadAll(); },
 
     /* черга */
@@ -363,5 +375,12 @@
       return sb.auth.verifyOtp({ email: String(email || "").trim().toLowerCase(), token: String(code || "").trim(), type: "email" }).then(function (r) { if (r.error) throw r.error; return start(); });
     },
     boot: function () { return sb.auth.getSession().then(function (s) { if (s.data.session) return start(); aemit("signin"); }); },
+  };
+  // Коментар одразу в Notion від імені людини; people — id з snapshot().people, кого згадати.
+  // opt.replyTo (id коментаря з details) або opt.feed (id картки стрічки): відповідь у те саме обговорення.
+  // Вимкнено, доки інтеграція «Пульт» не має права писати коментарі: без цієї функції екран ставить коментар у чергу агенту.
+  var COMMENT_WRITE = false;
+  if (COMMENT_WRITE) window.pult.addComment = function (id, text, people, opt) {
+    return call("task-act", { op: "comment", id: id, text: text, people: people || [], replyTo: (opt && opt.replyTo) || null, feed: (opt && opt.feed) || null });
   };
 })();

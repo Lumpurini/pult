@@ -882,3 +882,17 @@ html body.lb .lens:not(.on) i [style*="111, 220"]{color:#41701a!important}
 .feed.mine{gap:8px}
 .feed.mine .grp.late,body.lb .feed.mine .grp.late{color:var(--lateg)}
 body{--lateg:#ff8f7e}body.lb{--lateg:#a8321c}
+.tk.my{--cm:var(--off)}
+.tk.my .tkl:empty{display:none}.tk.my:has(.tkl:empty){grid-template-columns:minmax(0,1fr) auto}
+.mprio{flex:none;font-size:12px;line-height:18px;padding:0 9px;border-radius:9px;color:var(--ink);background:color-mix(in srgb,var(--pc,var(--mute)) 34%,transparent)}
+.mprio.p1{--pc:var(--p1)}.mprio.p2{--pc:var(--p2)}.mprio.p3{--pc:var(--p3)}.mprio.p4{--pc:var(--p4)}
+.tk.foc .mprio{color:inherit;background:#17240a1f}
+.mst{flex:none;border:0;font:inherit;font-size:12px;line-height:18px;padding:0 9px;border-radius:9px;background:var(--off);color:var(--ink)}
+button.mst{cursor:pointer}button.mst:hover{filter:brightness(1.2)}.mst.wait{opacity:.55}
+.cmf{flex:none;display:flex;flex-direction:column;gap:10px;padding:12px 26px 20px;border-top:1px solid var(--line)}
+html body.s2 .cmf .foctxt{min-height:48px;height:48px;resize:none;font-size:14px;line-height:20px}
+.cmb{display:flex;align-items:flex-end;gap:12px}
+.cmw{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+html body .cmw .fpp{height:26px;padding:0 11px;font-size:12px}
+.cmf .go:disabled{opacity:.45}
+.win .cm+.cm{margin-top:8px}
