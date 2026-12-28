@@ -370,6 +370,12 @@ function sendFix(c,text){
     return (U.wait=true,window.pult).agentRun("plan",{only:[String(nid),String(c.id)]}).then(function(){U.amsg="Уточнення відправлено";drawQueue();$("agent").disabled=true;});
   }).catch(agentFail("Уточнення не відправлено. "));
 }
+/* Вказівки, яких немає у відкритому плані: агент їх ще не читав */
+function unread(a){
+  if(!a||a.state!=="plan"||!(a.items||[]).length)return [];
+  var m={};a.items.forEach(function(x){m[x.cmd]=1;});
+  return window.pult.commands().filter(function(c){return !m[c.id];}).map(function(c){return c.id;});
+}
 function drawAgent(){
   syncFix();
   var a=agentNow(),st=a&&a.state,box=$("ainfo"),btn=$("agent"),n=window.pult.commands().length,busy=agentBusy(a);
@@ -399,10 +405,10 @@ function drawAgent(){
   var lab="Агент, дій";
   if(plan){
     var parts=[];if(cnt.yes)parts.push("виконати "+cnt.yes);if(cnt.no)parts.push("відхилити "+cnt.no);if(cnt.fix)parts.push("уточнити "+cnt.fix);
-    lab=parts.length?"Застосувати: "+parts.join(", "):"Оберіть рішення по вказівках";
+    var un=unread(a).length;lab=parts.length?"Застосувати: "+parts.join(", "):un?"Агент, прочитай нові ("+un+")":"Оберіть рішення по вказівках";
   }
   btn.textContent=busy?(st==="executing"?"Агент виконує…":"Агент читає чергу…"):lab;
-  btn.disabled=busy||(plan?!(cnt.yes+cnt.no+cnt.fix):!n);
+  btn.disabled=busy||(plan?!(cnt.yes+cnt.no+cnt.fix+unread(a).length):!n);
 }
 function agentFail(pre){return function(e){U.amsg=pre+((e&&e.message)||"");U.aerr=true;drawAgent();};}
 function agentClick(){
@@ -414,6 +420,13 @@ function agentClick(){
     return;
   }
   syncFix();
+  var un=unread(a),any=a.items.some(function(x){var d=U.dec[x.cmd];return d==="yes"||d==="no"||(d==="fix"&&(U.fix[x.cmd]||"").trim());});
+  if(!any){
+    if(!un.length)return;
+    U.amsg="Буджу агента…";drawAgent();$("agent").disabled=true;
+    (U.wait=true,window.pult).agentRun("plan",{only:un}).then(function(){U.amsg="Агент читає нові вказівки. План за 1–2 хв.";drawAgent();$("agent").disabled=true;},agentFail("Агента не вдалося розбудити. "));
+    return;
+  }
   var cmds={};window.pult.commands().forEach(function(c){cmds[c.id]=c;});
   var yes=[],skip=[],jobs=[],redo=[];
   a.items.forEach(function(x){
@@ -453,6 +466,7 @@ function drawQueue(){
     if(c.kind==="drag"&&c.move)text="Перетягнуто: "+(c.move.to!=null&&c.move.from!=null&&c.move.to<c.move.from?"вище, зробити раніше":"нижче, зробити пізніше");
     m.appendChild(el("div","qt",text||""));
     var pi=plans[c.id];
+    if(!pi&&ag&&ag.state==="plan"&&unread(ag).length)m.appendChild(el("div","qnew","Агент ще не читав цю вказівку"));
     if(pi){
       var qp=el("div","qp"+(pi.can===false?" no":""));
       if(pi.understood){qp.appendChild(el("b",null,"Зрозумів: "));qp.appendChild(document.createTextNode(pi.understood));qp.appendChild(el("br"));}
