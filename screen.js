@@ -1113,6 +1113,8 @@ function edOn(x,t,k){
   x.classList.add("ed");x.tabIndex=0;x.setAttribute("role","button");
   var tip=k==="due"?"Змінити термін":k==="prio"?"Змінити важливість":k==="resp"?"Змінити відповідального":"Змінити статус";
   x.title=(x.title?x.title+". ":"")+tip;x.setAttribute("aria-label",tip+": "+x.textContent);
+  if(x.classList.contains("tr2")){var w=el("span","tx");while(x.firstChild)w.appendChild(x.firstChild);x.appendChild(w);}
+  var ch=el("span","edc");ch.innerHTML='<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>';x.appendChild(ch);
   x.onclick=function(e){e.stopPropagation();edOpen(x,t,k);};
   x.onkeydown=function(e){if(e.target===x&&(e.key==="Enter"||e.key===" ")){e.preventDefault();e.stopPropagation();edOpen(x,t,k);}};
   return x;

@@ -918,3 +918,7 @@ html body .pop.edp .edate .go{flex:none;align-items:center;min-height:38px;paddi
 .pop.edp{max-height:calc(100vh - 16px);overflow:auto}
 .ehint{font-size:12px;line-height:18px;color:var(--mute);padding:4px 12px 0}
 .mprio.none{background:transparent;padding:0;color:var(--mute);opacity:.8}.edf .mprio.none{background:var(--off);padding:0 11px;opacity:1}
+.edc{display:inline-flex;flex:none;align-items:center;opacity:.75}.ed:hover .edc{opacity:1}
+.mprio.ed,.mst.ed{display:inline-flex;align-items:center;gap:4px;padding-right:7px}
+.tr2.ed{display:inline-flex;align-items:center;gap:4px}.tr2.ed .tx{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.td.ed .edc svg{width:14px;height:14px}
