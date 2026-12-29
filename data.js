@@ -25,6 +25,8 @@
         s[key[x.kind]].push(x.data);
         if (x.kind === "person") ((x.props && x.props["Користувач Notion"]) || []).forEach(function (u) { s.names["user://" + u] = x.data.name; s.pids["user://" + u] = x.data.id; });
       });
+      // замовники автоматизацій: для canEdit
+      D.setBy = {}; r.data.forEach(function (x) { if (x.kind === "auto") D.setBy[x.data.id] = ((x.props && x.props["Замовник"]) || []).map(function (u) { return s.pids["user://" + u]; }).filter(Boolean); });
       // не з команди Lumpurini — у пульті не показуємо (рішення Ігоря 23.12.2026); у Notion лишається
       var HIDE = { "https://app.notion.com/p/3fbfc4eece9e819699ffcb81596b5d48": 1 };
       s.people = s.people.filter(function (p) { return (p.typ === "Співробітник" || p.typ === "Засновник") && !HIDE[p.id]; });
@@ -192,6 +194,24 @@
         throw { code: e && e.code, message: T[e && e.code] || "Notion не прийняв зміну." };
       });
     },
+    // термін, пріоритет, відповідальний: одразу в Notion, без агента. ch = { due: "РРРР-ММ-ДД"|null, prio, resp: [id людей], note } — лише змінені поля;
+    // note піде коментарем зі згадкою нового й попереднього відповідального
+    editTask: function (id, ch) {
+      var b = { op: "edit", id: id }; ["due", "prio", "resp", "note"].forEach(function (k) { if (ch && ch[k] !== undefined) b[k] = ch[k]; });
+      return call("task-act", b).then(function (j) { return loadSnap().then(function () { return j; }); }, function (e) {
+        var T = { not_yours: "Змінити може виконавець або той, хто поставив.", prio_not_yours: "Пріоритет змінює той, хто поставив, або керівник.", bad_due: "Такої дати немає.", bad_resp: "Цю людину не знайдено серед користувачів Notion." };
+        throw { code: e && e.code, message: T[e && e.code] || "Notion не прийняв зміну." };
+      });
+    },
+    // що з цього людина може змінити в цьому записі (сервер перевіряє те саме)
+    canEdit: function (id) {
+      var no = { due: false, prio: false, resp: false }, s = D.snap, r = recById(id); if (!r || !D.me) return no;
+      var auto = s.autos.indexOf(r) >= 0; if (!auto && s.tasks.indexOf(r) < 0) return no;
+      var by = auto ? (D.setBy && D.setBy[id]) || [] : r.setByIds || [], ex = (auto ? r.execIds : r.respIds) || [];
+      var lead = !!D.me.alarms || by.indexOf(D.me.id) >= 0, any = lead || ex.indexOf(D.me.id) >= 0;
+      return { due: any, prio: lead, resp: any };
+    },
+    priorities: function () { return ["Критично", "Терміново", "Важливо", "Планово"]; },
     statuses: function (kind) {
       if (kind === "task") return ["Нова", "В роботі", "Чекає", "На перевірці", "Готово", "Відкладена", "Скасовано"];
       if (kind === "auto") return ["Нова ідея", "Дискавері", "План", "В роботі", "Тест", "Працює", "Відкладено", "Відхилено"];
