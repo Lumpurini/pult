@@ -966,3 +966,6 @@ html body #ntbtn i,html body #ntbtn.on i{width:40px;height:40px;background:#ffd6
 html body #ntbtn.on i,html body #ntbtn:hover i{animation:none}
 @keyframes ntpulse{0%,55%,100%{transform:scale(1);box-shadow:0 0 0 0 #ffd60a99}28%{transform:scale(1.07);box-shadow:0 0 0 8px #ffd60a00}}
 @media (prefers-reduced-motion:reduce){html body #ntbtn i{animation:none}}
+/* фокуси для всіх */
+.focl{display:flex;gap:9px;align-items:center;font-size:14px;line-height:20px;color:var(--mute);margin:14px 2px 0}.focl:first-child{margin-top:2px}.focl i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.focb{display:flex;gap:10px;align-items:center;padding:4px 2px;color:var(--green)}.focb b{font-size:18px;line-height:24px;font-weight:500;color:var(--ink)}.focn{font-size:13px;line-height:18px;color:var(--mute);padding:0 2px 4px 34px}

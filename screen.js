@@ -835,7 +835,7 @@ function drawModal(){
 }
 
 /* Після перемальовування лишаємось на тому самому місці: тримаємось за першу видиму картку */
-function viewKey(){return [U.feed?1:0,U.mine?"m"+(U.mtab||""):"",U.feed&&!U.mine&&typeof FD!=="undefined"?FD.tab:"",U.feed?"":U.tab,U.feed?"":S.layer,U.feed?"":S.dir||""].join("|");}
+function viewKey(){return [U.feed?1:0,U.mine?"m"+(U.mine==="foc"?"foc":U.mtab||""):"",U.feed&&!U.mine&&typeof FD!=="undefined"?FD.tab:"",U.feed?"":U.tab,U.feed?"":S.layer,U.feed?"":S.dir||""].join("|");}
 function scrollBox(){return $("main").querySelector("#feed,.tlist,.grid");}
 function render(){
   var b=scrollBox(),keep=null;
@@ -1125,7 +1125,7 @@ function edRec(id){
   return a?{id:a.id,title:a.title,prio:a.prio,due:a.due,resp:a.exec||[],respIds:a.execIds||[],auto:true,status:a.status||a.stage||a.state||""}:null;
 }
 function edCan(t,k){
-  if(k==="status")return !!(window.pult.setStatus&&window.pult.statuses);
+  if(k==="status"){if(!window.pult.setStatus||!window.pult.statuses)return false;if(U.mine!=="foc"||!window.pult.canEdit)return true;try{var ce=window.pult.canEdit(t.id)||{};return !!(ce.due||ce.resp);}catch(e){return false;}}
   if(!window.pult.editTask||!window.pult.canEdit)return false;
   try{return !!(window.pult.canEdit(t.id)||{})[k];}catch(e){return false;}
 }
@@ -1258,6 +1258,30 @@ function cmForm(m){
   f.appendChild(ta);var bt=el("div","cmb");bt.appendChild(who);bt.appendChild(row);f.appendChild(bt);
   setTimeout(upd,0);return f;
 }
+/* Фокуси: читає вся компанія. Рівні згори вниз, під кожним фокусом задачі, що до нього ведуть */
+function drawFocs(main){
+  var s=S.snap,hd=el("div","fh"),f=el("div","feed mine focs"),ix={kids:{}},seen={},any=false;
+  hd.appendChild(el("span","live","Фокуси"));main.appendChild(hd);f.id="feed";main.appendChild(f);
+  var by=function(a,b){return a.name.localeCompare(b.name,"uk");},lv=[["company","Компанія","var(--data)"]];
+  s.contours.slice().sort(by).forEach(function(c){lv.push([c.id,c.name,ccol(c.id)]);
+    s.directions.filter(function(d){return d.contour===c.id;}).sort(by).forEach(function(d){lv.push([d.id,c.name+" › "+d.name,ccol(c.id)]);});});
+  var row=function(t){return Object.assign({},t,{sub:[t.resp.join(", ")||"без відповідального"].concat(fdWhere({page_id:t.id})).join(" · ")});};
+  lv.forEach(function(l){
+    var L=[];try{L=window.pult.focuses(l[0])||[];}catch(e){}if(!L.length)return;any=true;
+    var h=el("div","focl");h.style.setProperty("--c",l[2]);h.appendChild(el("i"));h.appendChild(el("span",null,l[1]));f.appendChild(h);
+    L.forEach(function(x){
+      var b=el("div","focb"),ids=[];try{ids=window.pult.focusItems(x.id)||[];}catch(e){}
+      b.setAttribute("data-k","foc|"+x.id);b.appendChild(ftarget(22,"ft"));b.appendChild(el("b",null,x.text));f.appendChild(b);
+      var T=ids.map(function(i){return byIdIn(s.tasks,i);}).filter(Boolean),o=ids.filter(function(i){return !byIdIn(s.tasks,i);}).map(fcName).filter(Boolean);
+      if(o.length)f.appendChild(el("div","focn","Сюди також ведуть: "+o.join(", ")));
+      sortDue(T).forEach(function(t){seen[t.id]=1;f.appendChild(scrTask(row(t),ix));});
+      if(!T.length&&!o.length)f.appendChild(el("div","focn","Задач до цього фокуса ще не прив'язано"));
+    });
+  });
+  var R=s.tasks.filter(function(t){return !seen[t.id]&&F.on(t.id);});
+  if(R.length){var g=el("div","grp",(any?"Інші задачі у фокусі":"Задачі у фокусі")+" ");g.appendChild(el("small",null,String(R.length)));f.appendChild(g);sortDue(R).forEach(function(t){f.appendChild(scrTask(row(t),ix));});}
+  if(!any&&!R.length)f.appendChild(el("div","empty","Фокусів ще не поставлено"));
+}
 function drawMine(main){
   var pid=mnId(),hd=el("div","fh"),live=el("span","live","Мої задачі"),sg=el("div","sgm");hd.appendChild(live);hd.appendChild(sg);main.appendChild(hd);
   var f=el("div","feed mine");f.id="feed";main.appendChild(f);
@@ -1288,6 +1312,7 @@ function drawMine(main){
   if(far&&boss&&cur[0]==="d7")f.appendChild(el("div","binnote","Ще "+plur(far,"задача","задачі","задач")+" з терміном пізніше ніж за тиждень. Їх видно в «Пульті»."));
 }
 function drawFeed(main){
+  if(U.mine==="foc"){drawFocs(main);return;}
   if(U.mine){drawMine(main);return;}
   var rows=fdRows().filter(function(e){return !FD.gone[e.id];});
   if(FD.known){rows.forEach(function(e){if(!FD.known[e.id]&&e.state==="new")FD.fresh[e.id]=1;});}
@@ -1353,11 +1378,13 @@ function fdPlateBadge(p,o){
 }
 function fdRailTop(rail){
   var mk=function(on,icon,cap,label,fn){var b=el("button","lens"+(on?" on":""));b.type="button";b.title=label;b.setAttribute("aria-label",label);var i=el("i");i.appendChild(svg(icon,18));b.appendChild(i);b.appendChild(el("span",null,cap));b.onclick=function(e){e.stopPropagation();fn();};rail.appendChild(b);return b;};
+  if(U.mine==="foc"&&fdBoss()&&!fdMy())U.mine=false;
   FD.cnt=fdCounts();fdAgents();document.body.classList.toggle("lfoc",!!U.lfoc);
   var eb=mk(!!U.feed&&!U.mine,"bell","Стрічка","Стрічка подій",function(){U.feed=true;U.mine=false;render();});eb.id="evb";
   var nn=fdNew().length;fdFav(nn);if(nn){eb.firstChild.appendChild(fdBadge(nn,plur(nn,"нерозібрана подія","нерозібрані події","нерозібраних подій")));eb.setAttribute("aria-label","Стрічка подій, нерозібраних: "+nn);}
   if(FD.ping){eb.classList.add("ping");FD.ping=false;}
-  mk(!!U.mine,"mine","Мої задачі","Мої задачі: ті, де виконавець я",function(){U.feed=true;U.mine=true;render();}).id="mnb";
+  mk(U.mine===true,"mine","Мої задачі","Мої задачі: ті, де виконавець я",function(){U.feed=true;U.mine=true;render();}).id="mnb";
+  if(!fdBoss()||fdMy())mk(U.mine==="foc","target","Фокуси","Фокуси компанії й контурів і задачі, які до них ведуть",function(){U.feed=true;U.mine="foc";render();}).id="fcb"
   if(fdBoss())mk(!U.feed,"grid","Пульт","Пульт: контури, напрями, задачі",function(){U.feed=false;U.mine=false;render();});
   if(!U.feed)rail.appendChild(el("div","sep"));
   var sd=$("side");if(sd)sd.classList.toggle("feedside",!!U.feed);
@@ -1963,8 +1990,9 @@ function ntLost(r){return r&&r.shots_lost?" Скриншот не зберігс
 function ntWatch(on){try{if(window.pult.notesWatch)window.pult.notesWatch(on);}catch(e){}}
 /* де людина зараз: рядок для неї й дані для того, хто виправляє */
 function ntPlace(){
-  var p=[],m=U.modal,s=S.snap||{},c={screen:U.feed?(U.mine?"mine":"feed"):"pult",width:innerWidth,height:innerHeight,theme:document.body.classList.contains("lb")?"light":"dark",url:location.origin+location.pathname};
+  var p=[],m=U.modal,s=S.snap||{},c={screen:U.feed?(U.mine==="foc"?"focus":U.mine?"mine":"feed"):"pult",width:innerWidth,height:innerHeight,theme:document.body.classList.contains("lb")?"light":"dark",url:location.origin+location.pathname};
   if(U.feed&&!U.mine){p.push("Стрічка");c.tab=FD.tab;p.push({new:"Нові",later:"Відкладені",trash:"Кошик",alarm:"Тривоги"}[FD.tab]);}
+  else if(U.mine==="foc")p.push("Фокуси");
   else if(U.feed){p.push("Мої задачі");c.tab=U.mtab||"now";p.push({now:"Зараз",d3:"3 дні",d7:"Тиждень",none:"Без терміну",far:"Пізніше",set:"Я поставив"}[c.tab]);}
   else{p.push("Пульт");c.tab=U.tab;c.layer=S.layer;c.dir=S.dir||null;var l=byIdIn(s.contours,S.layer),d=S.dir&&byIdIn(s.directions,S.dir);if(l)p.push(l.name);if(d)p.push(d.name);
     p.push({tasks:"Задачі",contours:"Контури",dirs:"Напрями",people:"Люди",inis:"Ініціативи",nodes:"Вузли"}[U.tab]);}
