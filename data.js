@@ -136,7 +136,7 @@
       return sb.from("app_user").select("person_id,name,email,alarms").eq("person_id", r.data).single().then(function (u) {
         D.me = { id: u.data.person_id, name: u.data.name, email: u.data.email, alarms: !!u.data.alarms, scope: "company", hasClaude: true };
         return sb.rpc("my_role").then(function (q) { // не прочиталося: показуємо як раніше, права все одно тримає сервер
-          if (q.data) { D.me.scope = q.data.scope || "none"; D.me.contours = q.data.contours || []; D.me.leads = q.data.leads || []; D.me.any = !!q.data.edits_any; D.me.hasClaude = !!q.data.has_claude; }
+          if (q.data) { D.me.scope = q.data.scope || "none"; D.me.canCompany = !!q.data.can_company; D.me.contours = q.data.contours || []; D.me.leads = q.data.leads || []; D.me.any = !!q.data.edits_any; D.me.hasClaude = !!q.data.has_claude; }
           aemit("me");
           return loadAll().then(live);
         });
@@ -406,7 +406,10 @@
       return call("remarks", { op: "send", batch: o.key, items: [{ text: o.text, place: o.place || "", context: c, shots: shotsOut(o.shots) }] })
         .then(function (j) { return { ok: true, id: j.ids[0], no: j.ids[0], shots_lost: j.shots_lost || 0 }; });
     },
-    myScope: function () { return (D.me && D.me.scope) || "none"; }, // "company" | "contour" | "none": що показувати, плитки чи лише стрічку й задачі
+    // керівник контуру за замовчуванням бачить свій контур, а всю компанію відкриває сам; після нового входу знову контур (Ігор, 31.12.2026)
+    canSwitchView: function () { return !!(D.me && D.me.canCompany && D.me.scope === "contour"); }, // чи показувати перемикач «Мій контур / Уся компанія»
+    setView: function (v) { if (!window.pult.canSwitchView()) return false; D.view = v === "company" ? "company" : null; emit("snapshot"); return true; }, // "company" | "contour"
+    myScope: function () { return D.view || (D.me && D.me.scope) || "none"; }, // "company" | "contour" | "none": що показувати, плитки чи лише стрічку й задачі
     alarms: function () { return (D.alarms || []).map(function (a) { return { id: a.id, key: a.key, title: a.title, reason: a.reason, task_id: a.task_id, task_ids: a.task_ids || [], tasks: a.tasks || [], agent_stars: a.agent_stars || null, postponed: !!a.postponed, day: a.day }; }); },
     rateAlarm: function (id, rating) { // 0 = не тривога, 1–3 зірки
       var n = Math.max(0, Math.min(3, Number(rating) || 0));
