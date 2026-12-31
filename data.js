@@ -130,6 +130,19 @@
   var PULT_VER = "2026-12-31";
   function shotsOut(a) { return (a || []).map(function (x) { return { name: x.name || "", mime: x.type || x.mime, data: x.data }; }); }
 
+  /* ---------- Облік користування: лише «людина зараз працює в пульті», раз на хвилину ---------- */
+  var acted = Date.now(), pinging = false;
+  function ping() {
+    if (document.hidden || Date.now() - acted > 120e3) return; // вкладка схована або 2 хвилини без дій
+    sb.rpc("visit", { phone: innerWidth < 760 }).then(function () {}, function () {});
+  }
+  function countVisits() {
+    if (pinging) return; pinging = true;
+    ["pointerdown", "keydown", "wheel", "touchstart", "scroll"].forEach(function (e) { addEventListener(e, function () { acted = Date.now(); }, { passive: true, capture: true }); });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) { acted = Date.now(); ping(); } });
+    ping(); setInterval(ping, 60e3);
+  }
+
   function start() {
     return sb.rpc("me").then(function (r) {
       if (!r.data) { D.me = null; aemit("noaccess"); return; }
@@ -137,7 +150,7 @@
         D.me = { id: u.data.person_id, name: u.data.name, email: u.data.email, alarms: !!u.data.alarms, scope: "company", hasClaude: true };
         return sb.rpc("my_role").then(function (q) { // не прочиталося: показуємо як раніше, права все одно тримає сервер
           if (q.data) { D.me.scope = q.data.scope || "none"; D.me.preset = q.data.preset || []; D.me.canChoose = !!q.data.can_choose; D.me.contours = q.data.contours || []; D.me.leads = q.data.leads || []; D.me.any = !!q.data.edits_any; D.me.hasClaude = !!q.data.has_claude; }
-          aemit("me");
+          aemit("me"); countVisits();
           return loadAll().then(live);
         });
       });
