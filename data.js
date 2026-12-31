@@ -222,7 +222,7 @@
     // статус задачі чи етап автоматизації; result — короткий результат, обов'язковий для «Готово», якщо в задачі його ще немає (code need_result)
     setStatus: function (id, status, result) {
       return call("task-act", { op: "status", id: id, status: status, result: result || null }).then(function (j) { return loadSnap().then(function () { return j; }); }, function (e) {
-        var T = { need_result: "Для «Готово» спершу потрібен короткий результат (поле «Результат (коротко)» у задачі).", not_yours: "Змінити статус може виконавець або той, хто поставив." };
+        var T = { need_result: "Для «Готово» спершу потрібен короткий результат (поле «Результат (коротко)» у задачі).", not_yours: "Змінити статус може виконавець, той, хто поставив, або керівник напряму чи контуру." };
         throw { code: e && e.code, message: T[e && e.code] || "Notion не прийняв зміну." };
       });
     },
@@ -231,7 +231,7 @@
     editTask: function (id, ch) {
       var b = { op: "edit", id: id }; ["due", "prio", "resp", "note"].forEach(function (k) { if (ch && ch[k] !== undefined) b[k] = ch[k]; });
       return call("task-act", b).then(function (j) { return loadSnap().then(function () { return j; }); }, function (e) {
-        var T = { not_yours: "Змінити може виконавець або той, хто поставив.", prio_not_yours: "Пріоритет змінює той, хто поставив, або керівник.", bad_due: "Такої дати немає.", bad_resp: "Цю людину не знайдено серед користувачів Notion." };
+        var T = { not_yours: "Змінити може виконавець, той, хто поставив, або керівник напряму чи контуру.", prio_not_yours: "Пріоритет змінює той, хто поставив, або керівник напряму чи контуру.", bad_due: "Такої дати немає.", bad_resp: "Цю людину не знайдено серед користувачів Notion." };
         throw { code: e && e.code, message: T[e && e.code] || "Notion не прийняв зміну." };
       });
     },
