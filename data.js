@@ -105,9 +105,12 @@
     return sb.rpc("me").then(function (r) {
       if (!r.data) { D.me = null; aemit("noaccess"); return; }
       return sb.from("app_user").select("person_id,name,email,alarms").eq("person_id", r.data).single().then(function (u) {
-        D.me = { id: u.data.person_id, name: u.data.name, email: u.data.email, alarms: !!u.data.alarms };
-        aemit("me");
-        return loadAll().then(live);
+        D.me = { id: u.data.person_id, name: u.data.name, email: u.data.email, alarms: !!u.data.alarms, scope: "company", hasClaude: null };
+        return sb.rpc("my_role").then(function (q) { // не прочиталося: показуємо як раніше, права все одно тримає сервер
+          if (q.data) { D.me.scope = q.data.scope || "none"; D.me.hasClaude = q.data.has_claude; }
+          aemit("me");
+          return loadAll().then(live);
+        });
       });
     });
   }
@@ -362,6 +365,7 @@
 
     /* тривоги: одна оцінка на всіх, без підпису; оцінена тривога зникає зі списку */
     canAlarms: function () { return !!(D.me && D.me.alarms); },
+    myScope: function () { return (D.me && D.me.scope) || "none"; }, // "company" | "contour" | "none": що показувати, плитки чи лише стрічку й задачі
     alarms: function () { return (D.alarms || []).map(function (a) { return { id: a.id, key: a.key, title: a.title, reason: a.reason, task_id: a.task_id, task_ids: a.task_ids || [], tasks: a.tasks || [], agent_stars: a.agent_stars || null, postponed: !!a.postponed, day: a.day }; }); },
     rateAlarm: function (id, rating) { // 0 = не тривога, 1–3 зірки
       var n = Math.max(0, Math.min(3, Number(rating) || 0));
