@@ -136,7 +136,7 @@
       return sb.from("app_user").select("person_id,name,email,alarms").eq("person_id", r.data).single().then(function (u) {
         D.me = { id: u.data.person_id, name: u.data.name, email: u.data.email, alarms: !!u.data.alarms, scope: "company", hasClaude: true };
         return sb.rpc("my_role").then(function (q) { // не прочиталося: показуємо як раніше, права все одно тримає сервер
-          if (q.data) { D.me.scope = q.data.scope || "none"; D.me.preset = q.data.preset || []; D.me.contours = q.data.contours || []; D.me.leads = q.data.leads || []; D.me.any = !!q.data.edits_any; D.me.hasClaude = !!q.data.has_claude; }
+          if (q.data) { D.me.scope = q.data.scope || "none"; D.me.preset = q.data.preset || []; D.me.canChoose = !!q.data.can_choose; D.me.contours = q.data.contours || []; D.me.leads = q.data.leads || []; D.me.any = !!q.data.edits_any; D.me.hasClaude = !!q.data.has_claude; }
           aemit("me");
           return loadAll().then(live);
         });
@@ -406,13 +406,14 @@
       return call("remarks", { op: "send", batch: o.key, items: [{ text: o.text, place: o.place || "", context: c, shots: shotsOut(o.shots) }] })
         .then(function (j) { return { ok: true, id: j.ids[0], no: j.ids[0], shots_lost: j.shots_lost || 0 }; });
     },
-    // які контури показувати, людина обирає сама; початковий вибір з Notion (Ігор, 31.12.2026)
+    // які контури показувати, обирають керівники контурів і напрямів; стандартний набір з Notion (Ігор, 31.12.2026)
+    canChooseContours: function () { return !!(D.me && D.me.canChoose); },
     viewContours: function () { // [{ id, name, on: показується, preset: з Notion }]
       if (!D.snap || !D.me) return [];
       var on = D.me.contours || [], pre = D.me.preset || [];
       return D.snap.contours.map(function (c) { return { id: c.id, name: c.name, on: on.indexOf(c.id) >= 0, preset: pre.indexOf(c.id) >= 0 }; });
     },
-    setViewContours: function (ids) { // ids: список увімкнених контурів; null: повернути як у Notion
+    setViewContours: function (ids) { // ids: список увімкнених контурів; null: повернути стандартний набір
       return sb.rpc("set_my_contours", { ids: ids }).then(function (r) {
         var j = chk(r); D.me.scope = j.scope; D.me.contours = j.contours || []; D.me.preset = j.preset || []; emit("snapshot"); return { ok: true };
       });
