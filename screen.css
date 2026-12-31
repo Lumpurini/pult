@@ -960,3 +960,9 @@ body:has(.scrim) #ntbtn{color:#fff}
 /* керівник кількох контурів: напрями групами */
 .cgh{grid-column:1/-1;justify-self:start;display:flex;gap:10px;align-items:center;border:0;background:none;padding:6px 4px 0;color:var(--mute);font-family:inherit;font-size:14px;line-height:22px;cursor:pointer}.cgh:not(:first-child){margin-top:4px}
 .cgh i{width:10px;height:10px;border-radius:50%;background:var(--c)}.cgh b{font-size:18px;font-weight:500;color:var(--ink)}.cgh .lt{color:var(--p1)}.cgh:hover b{text-decoration:underline;text-underline-offset:4px}
+/* кнопка зауважень: жовта, щоб її було видно серед наших бірюзових і зелених */
+html body #ntbtn i,html body #ntbtn.on i{width:40px;height:40px;background:#ffd60a;color:#1b1e20;animation:ntpulse 2.6s ease-in-out infinite}
+#ntbtn{gap:3px;height:58px;color:var(--ink)}#ntgap{height:58px}#ntbtn:hover i{box-shadow:0 0 0 3px #ffd60a66}
+html body #ntbtn.on i,html body #ntbtn:hover i{animation:none}
+@keyframes ntpulse{0%,55%,100%{transform:scale(1);box-shadow:0 0 0 0 #ffd60a99}28%{transform:scale(1.07);box-shadow:0 0 0 8px #ffd60a00}}
+@media (prefers-reduced-motion:reduce){html body #ntbtn i{animation:none}}
