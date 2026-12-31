@@ -72,7 +72,7 @@
     return { type: isC ? "contour" : "direction", id: x };
   }
   function loadAgents() {
-    return call("agent-connect", { op: "list" }).then(function (j) { D.agents = (j.agents || []).map(function (a) { return a.role; }); emit("agents"); }).catch(function () { D.agents = []; });
+    return call("agent-connect", { op: "list" }).then(function (j) { D.agents = (j.agents || []).map(function (a) { return a.role; }); emit("agents"); }).catch(function () {}); // збій: лишаємо, що знали
   }
   // тривоги: бачать лише ті, кому відкрито (Ігор, Тетяна); іншим база нічого не віддає
   function loadAlarms() {
@@ -105,9 +105,9 @@
     return sb.rpc("me").then(function (r) {
       if (!r.data) { D.me = null; aemit("noaccess"); return; }
       return sb.from("app_user").select("person_id,name,email,alarms").eq("person_id", r.data).single().then(function (u) {
-        D.me = { id: u.data.person_id, name: u.data.name, email: u.data.email, alarms: !!u.data.alarms, scope: "company", hasClaude: null };
+        D.me = { id: u.data.person_id, name: u.data.name, email: u.data.email, alarms: !!u.data.alarms, scope: "company", hasClaude: true };
         return sb.rpc("my_role").then(function (q) { // не прочиталося: показуємо як раніше, права все одно тримає сервер
-          if (q.data) { D.me.scope = q.data.scope || "none"; D.me.hasClaude = q.data.has_claude; }
+          if (q.data) { D.me.scope = q.data.scope || "none"; D.me.hasClaude = !!q.data.has_claude; }
           aemit("me");
           return loadAll().then(live);
         });
@@ -348,7 +348,7 @@
       if (m === "meeting") body.people = ((opts && opts.people) || []).slice(0, 3);
       return call("agent-wake", body).then(function (j) { loadAnalysis(); return j; });
     },
-    hasAgent: function (role) { return (D.agents || []).indexOf(role) >= 0; }, // "queue" | "advisor" | "analyst"
+    hasAgent: function (role) { return D.agents ? D.agents.indexOf(role) >= 0 : !!(D.me && D.me.hasClaude); }, // список ще не прочитано: судимо за has_claude; // "queue" | "advisor" | "analyst"
     // останній результат для шару; з opts.mode — для цього режиму, для meeting ще й для цього набору людей
     focusAnalysisState: function (scope, opts) {
       var sc = scopeOf(scope), m = opts && opts.mode, ppl = ((opts && opts.people) || []).slice().sort().join("|");
