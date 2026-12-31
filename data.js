@@ -127,21 +127,8 @@
   }
 
   /* ---------- Зауваження ---------- */
-  var PULT_VER = "2026-12-31", NW = { open: false, t: null };
-  function loadNotes() {
-    return call("remarks", { op: "list", all: true }).then(function (j) {
-      var k = JSON.stringify(j); if (k === D.notesKey) return; D.notesKey = k; // нічого нового: екран не чіпаємо
-      D.notesAdmin = !!j.admin;
-      D.notes = (j.remarks || []).map(function (r) {
-        var mine = r.person === D.me.id;
-        return { id: r.id, no: r.id, state: r.state, mine: mine, author: r.author || (mine ? D.me.name : ""), place: r.place, at: r.created_at, unseen: mine && !!r.fresh, context: r.context || {}, messages: r.messages || [] };
-      });
-      emit("notes");
-    }).catch(function () {}); // збій: лишаємо, що було
-  }
-  function watchNotes() { clearTimeout(NW.t); NW.t = setTimeout(function () { (document.hidden ? Promise.resolve() : loadNotes()).then(watchNotes); }, NW.open ? 20e3 : 180e3); }
+  var PULT_VER = "2026-12-31";
   function shotsOut(a) { return (a || []).map(function (x) { return { name: x.name || "", mime: x.type || x.mime, data: x.data }; }); }
-  function noteDo(b) { return call("remarks", b).then(function (j) { return loadNotes().then(function () { return { ok: true, shots_lost: j.shots_lost || 0 }; }); }); }
 
   function start() {
     return sb.rpc("me").then(function (r) {
@@ -151,7 +138,7 @@
         return sb.rpc("my_role").then(function (q) { // не прочиталося: показуємо як раніше, права все одно тримає сервер
           if (q.data) { D.me.scope = q.data.scope || "none"; D.me.contours = q.data.contours || []; D.me.leads = q.data.leads || []; D.me.any = !!q.data.edits_any; D.me.hasClaude = !!q.data.has_claude; }
           aemit("me");
-          return loadAll().then(live).then(function () { loadNotes(); watchNotes(); });
+          return loadAll().then(live);
         });
       });
     });
@@ -413,20 +400,12 @@
     canFocusLayer: function (layer) { return layer === "company" ? !!(D.me && D.me.any) : manages(layer); }, // чи може змінювати фокуси цього рівня
     myContours: function () { return (D.me && D.me.contours) || []; }, // адреси контурів, де людина відповідальний, помічник або власник напряму
     // Зауваження до самого пульта. Список: свої, в адміністратора зауважень усі
-    notes: function () { return D.notes || []; },
-    notesAdmin: function () { return !!D.notesAdmin; },
-    notesLoad: loadNotes,
+    // людина лише надсилає зауваження; журналу й відповідей у пульті немає (рішення Ігоря, 31.12.2026)
     noteCreate: function (o) {
       var c = Object.assign({ version: PULT_VER }, o.context || {});
       return call("remarks", { op: "send", batch: o.key, items: [{ text: o.text, place: o.place || "", context: c, shots: shotsOut(o.shots) }] })
-        .then(function (j) { return loadNotes().then(function () { return { ok: true, id: j.ids[0], no: j.ids[0], shots_lost: j.shots_lost || 0 }; }); });
+        .then(function (j) { return { ok: true, id: j.ids[0], no: j.ids[0], shots_lost: j.shots_lost || 0 }; });
     },
-    noteReply: function (id, text, shots, key) { return noteDo({ op: "reply", id: id, text: text, shots: shotsOut(shots), batch: key }); },
-    noteBack: function (id, text, shots, key) { return noteDo({ op: "back", id: id, text: text, shots: shotsOut(shots), batch: key }); },
-    noteOk: function (id) { return noteDo({ op: "ok", id: id }); },
-    noteSeen: function (ids) { return Promise.all([].concat(ids || []).map(function (id) { return call("remarks", { op: "seen", id: id }); })).then(loadNotes); },
-    noteShot: function (id) { return call("remarks", { op: "shot", id: id }).then(function (j) { return j.url; }); }, // посилання діє 5 хвилин
-    notesWatch: function (open) { NW.open = !!open; clearTimeout(NW.t); if (open) loadNotes(); watchNotes(); }, // вікно відкрите: перевірка кожні 20 с, закрите: кожні 3 хв
     myScope: function () { return (D.me && D.me.scope) || "none"; }, // "company" | "contour" | "none": що показувати, плитки чи лише стрічку й задачі
     alarms: function () { return (D.alarms || []).map(function (a) { return { id: a.id, key: a.key, title: a.title, reason: a.reason, task_id: a.task_id, task_ids: a.task_ids || [], tasks: a.tasks || [], agent_stars: a.agent_stars || null, postponed: !!a.postponed, day: a.day }; }); },
     rateAlarm: function (id, rating) { // 0 = не тривога, 1–3 зірки
