@@ -18,7 +18,7 @@
       <p class="hint">Уже підключено:</p><ul id="have"></ul>
       <form id="f">
         <div class="fld"><label for="role">Який агент</label>
-          <select id="role"><option value="queue">Агент черги</option><option value="advisor">Радник</option><option value="analyst">Аналітик фокусів</option><option value="alarms">Агент тривог</option></select></div>
+          <select id="role"><option value="queue">Агент черги</option><option value="advisor">Радник</option><option value="analyst">Аналітик фокусів</option><option value="alarms">Агент тривог</option><option value="duty" id="odty" hidden>Черговий зауважень (один на весь Пульт)</option></select></div>
         <div class="fld"><label for="trig">Номер задачі (починається з trig_)</label><input id="trig" required autocomplete="off" placeholder="trig_...">
           <p class="hint">Можна вставити адресу сторінки задачі повністю: номер візьмемо з неї.</p></div>
         <div class="fld"><label for="tok">Ключ запуску (починається з sk-ant-)</label><input id="tok" type="password" required autocomplete="off" placeholder="sk-ant-..."></div>
@@ -33,8 +33,8 @@
 (function () {
   var URL_ = "https://nppggtjbnengzyhgumfu.supabase.co", KEY = "sb_publishable_l-bNL9KmvjyR_-HC3Ey9oQ_kOmMUdR3";
   var sb = window.supabase.createClient(URL_, KEY, { auth: { persistSession: true, autoRefreshToken: true } });
-  var NAMES = { queue: "Агент черги", advisor: "Радник", analyst: "Аналітик фокусів", alarms: "Агент тривог" };
-  var WHY = { bad_routine: "Номер задачі має виглядати як trig_ і далі літери та цифри.", bad_token: "Ключ має починатися з sk-ant-. Скопіюйте його повністю.", no_access: "Цій пошті ще не відкрито пульт.", not_signed_in: "Спершу увійдіть у пульт." };
+  var NAMES = { queue: "Агент черги", advisor: "Радник", analyst: "Аналітик фокусів", alarms: "Агент тривог", duty: "Черговий зауважень" };
+  var WHY = { bad_routine: "Номер задачі має виглядати як trig_ і далі літери та цифри.", bad_token: "Ключ має починатися з sk-ant-. Скопіюйте його повністю.", no_access: "Цій пошті ще не відкрито пульт.", not_yours: "Чергового зауважень підключає лише Ігор.", not_signed_in: "Спершу увійдіть у пульт." };
   var $ = function (id) { return document.getElementById(id); };
   function say(t, err) { $("msg").textContent = t || ""; $("msg").className = "lmsg" + (err ? " err" : ""); }
   function call(body) {
@@ -46,6 +46,7 @@
   }
   // номер задачі підставляємо самі: з уже підключеного агента або з посилання connect.html?role=…&trig=…
   var AG = [], Q = new URLSearchParams(location.search), QT = (Q.get("trig") || "").match(/^trig_[A-Za-z0-9]+$/), QR = NAMES[Q.get("role")] ? Q.get("role") : null;
+  if (QR === "duty") $("odty").hidden = false; // черговий один на весь пульт: лише за посиланням ?role=duty
   if (QR) $("role").value = QR;
   function fill() {
     var r = $("role").value, a = AG.filter(function (x) { return x.role === r; })[0];
