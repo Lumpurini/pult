@@ -85,6 +85,7 @@ var F={
   on:function(id){try{return !!window.pult.inFocus(id);}catch(e){return false;}},
   wait:function(id){try{return !!(window.pult.markPending&&window.pult.markPending(id));}catch(e){return false;}},
   can:function(kind){
+    if(!fdBoss()||fdTop())return false;
     if(S.dir)return kind==="task"||kind==="initiative"||kind==="node"||kind==="auto";
     if(S.layer==="company")return kind==="direction"||kind==="contour";
     return kind==="direction"||kind==="initiative"||kind==="node"||kind==="task";
@@ -124,6 +125,14 @@ function lens(list){return lensOn()?list.filter(passL):list;}
 
 function scope(ix){
   var s=S.snap,list=ix.top,dirs=s.directions,inis=s.initiatives,nodes=s.nodes;
+  var my=fdMy();
+  if(my&&S.layer==="company"){
+    var ok=function(id){return my.indexOf(id)>=0;};
+    list=list.filter(function(t){return my.some(function(c){return inContour(t,c,ix);});});
+    dirs=dirs.filter(function(d){return ok(d.contour);});
+    inis=inis.filter(function(i){return i.dirs.some(function(d){return ok(ix.dirC[d]);});});
+    nodes=nodes.filter(function(n){return n.contours.some(ok)||n.dirs.some(function(d){return ok(ix.dirC[d]);});});
+  }
   if(S.layer!=="company"){
     var c=S.layer;
     list=list.filter(function(t){return inContour(t,c,ix);});
@@ -139,7 +148,7 @@ function scope(ix){
   }
   var cnt={};
   list.forEach(function(t){(t.respIds||[]).forEach(function(p){cnt[p]=(cnt[p]||0)+1;});});
-  var people=s.people.filter(function(p){return S.layer==="company"||cnt[p.id];}).sort(function(a,b){return (cnt[b.id]||0)-(cnt[a.id]||0);});
+  var people=s.people.filter(function(p){return (S.layer==="company"&&!my)||cnt[p.id];}).sort(function(a,b){return (cnt[b.id]||0)-(cnt[a.id]||0);});
   return {tasks:list,dirs:dirs,inis:inis,nodes:nodes,people:people,cnt:cnt};
 }
 
@@ -197,6 +206,7 @@ function cancelCmd(){
 }
 /* мікрофон на плашці: адреса команди — ця точка */
 function sayTo(target,name){
+  if(!fdHas("queue"))return;
   if(U.addr&&tkey(U.addr)===tkey(target)&&(U.rec||$("cmdtxt").value.trim())){setChat(true);toggleDict();return;}
   if(U.rec){msg("Спершу завершіть поточний запис: квадрат зупиняє, стрілка відправляє, хрестик скасовує.");return;}
   if(U.sideOff)setSide(false);
@@ -331,6 +341,7 @@ function drawStack(){
   });
 }
 function setChat(on){
+  if(on&&!fdHas("queue"))return;
   if(!on){var ad=agentNow();if(ad&&ad.state==="done")U.doneSeen=ad.at;U.forceBox=false;}
   U.chat=!!on;$("chat").className="chat"+(on?" open":"");fdDrawer(on);
   drawAgent();
@@ -507,6 +518,7 @@ function drawQueue(){
 /* Фокус шару: вузькі зелені мітки в рядку меню, текст і правка у вікні по центру */
 function focusName(){return S.dir?"Фокус напряму":(S.layer==="company"?"Фокус компанії":"Фокус контуру");}
 function focusChips(){
+  if(fdTop())return el("div","fchips");
   var box=el("div","fchips"),slots=F.slots(),have=F.list(),used={},nm=focusName();
   have.forEach(function(f){
     var order=f.order||1;used[order]=true;
@@ -560,7 +572,7 @@ function setSide(off){
 function tabsFor(sc){
   var t=[];
   if(S.dir)t.push(["tasks","Задачі",lens(sc.tasks).length]);
-  if(S.layer==="company")t.push(["contours","Контури",S.snap.contours.length]);
+  if(S.layer==="company"&&!fdMy())t.push(["contours","Контури",S.snap.contours.length]);
   if(!S.dir)t.push(["dirs","Напрями",sc.dirs.length]);
   t.push(["people","Люди",sc.people.length],["inis","Ініціативи",sc.inis.length],["nodes","Вузли",sc.nodes.length]);
   if(!S.dir&&(S.layer!=="company"||U.lp))t.push(["tasks","Задачі",lens(sc.tasks).length]);
@@ -647,6 +659,7 @@ function gridOf(sc,ix){
   if(dense)g.className="grid dense";
   g.style.gridTemplateColumns="repeat("+cols+",minmax(0,1fr))";
   g.style.gridAutoRows="minmax("+(dense?104:128)+"px,1fr)";
+  if(U.tab==="dirs"&&fdTop()){fdGroups(g,items,sc,ix,cols,dense);return g;}
   items.forEach(function(o){o.dense=dense;g.appendChild(plate(o));});
   return g;
 }
@@ -846,9 +859,11 @@ function drawAll(){
   ["people","initiatives","nodes","autos"].forEach(function(k){if(!s[k])s[k]=[];});
   if(S.layer!=="company"&&!byIdIn(s.contours,S.layer)){S.layer="company";S.dir=null;}
   if(S.dir&&!byIdIn(s.directions,S.dir))S.dir=null;
+  var my=fdMy();if(my&&(S.layer==="company"?my.length===1:my.indexOf(S.layer)<0)){S.layer=my.length===1?my[0]:"company";S.dir=null;}
   if(U.lp&&!byIdIn(s.people,U.lp))U.lp=null;
   var ix=index(),sc=scope(ix),tabs=tabsFor(sc);
   if(!tabs.some(function(t){return t[0]===U.tab;}))U.tab=tabs[0][0];
+  if(!fdBoss()&&!U.feed){U.feed=true;U.mine=false;}
   drawStack();drawRail(sc);drawQueue();fdMe();
   if(U.feed){main.className="main feedm";main.style.background="";main.style.borderTopColor="";drawFeed(main);boxState();return;}
   main.className="main"+(U.flash?" flash":"");U.flash=false;
@@ -1039,11 +1054,11 @@ function fdCard(ev){
   if(FD.tab!=="trash"&&(ast==="waiting"||ast==="thinking")){
     var t=el("div","adv think");t.innerHTML='<span class="dots"><i></i><i></i><i></i></span>';t.appendChild(el("span",null,""+(fdNT(ev)?"Радник читає запис і коментарі.":"Радник читає задачу й історію.")+" Зазвичай 1–3 хвилини, можна працювати далі."));c.appendChild(t);
   }
-  if(FD.tab!=="trash"&&ast==="error"){c.appendChild(el("div","adv errb","Радник не відповів. Натисніть «Спробувати ще»."));}
+  if(FD.tab!=="trash"&&ast==="error"&&fdHas("advisor")){c.appendChild(el("div","adv errb","Радник не відповів. Натисніть «Спробувати ще»."));}
   if(FD.tab!=="trash"&&ast==="ready"&&!FD.folded[ev.id]){
     var p=el("div","adv"),hh=el("div","h");hh.appendChild(svg("spark",13));hh.appendChild(document.createTextNode(" Порада радника"));p.appendChild(hh);
     String(adv.text||"").split(/\n+/).forEach(function(s){if(s.trim())p.appendChild(el("p",null,s));});
-    p.appendChild(fdProps((adv.proposals||[]).slice(0,3),{key:"adv|"+ev.id,source:"advice",feed_id:ev.id,context:(fdNT(ev)?"Порада, "+KIND[ev.kind].toLowerCase()+" «":"Порада по задачі «")+(ev.title||"")+"»",ownPh:fdNT(ev)?"Ваше рішення: голосом або текстом":"Ваше рішення по цій задачі: голосом або текстом",redraw:render}));
+    p.appendChild(fdProps((adv.proposals||[]).slice(0,3),{key:"adv|"+ev.id,source:"advice",feed_id:ev.id,page:fdTarget(ev).id,context:(fdNT(ev)?"Порада, "+KIND[ev.kind].toLowerCase()+" «":"Порада по задачі «")+(ev.title||"")+"»",ownPh:fdNT(ev)?"Ваше рішення: голосом або текстом":"Ваше рішення по цій задачі: голосом або текстом",redraw:render}));
     var ar=el("div","ar"),fb=el("button",null,"Згорнути");fb.type="button";fb.onclick=function(){FD.folded[ev.id]=1;render();};ar.appendChild(fb);p.appendChild(ar);
     c.appendChild(p);
   }
@@ -1080,6 +1095,11 @@ function mnList(pid){
   (s.autos||[]).forEach(function(a){if(!has(a.execIds))return;var n=byIdIn(s.nodes,a.node);
     L.push({id:a.id,title:a.title,prio:a.prio,due:a.due,resp:a.exec||[],auto:true,tag:"Автоматизація",status:a.status||a.stage||a.state||"",respIds:a.execIds||[],sub:n?n.name:""});});
   return L;
+}
+/* відкриті задачі, які я поставив іншим: прострочені вгорі, без терміну внизу */
+function mnSet(pid){
+  return S.snap.tasks.filter(function(t){return (t.setByIds||[]).indexOf(pid)>=0&&(t.respIds||[]).indexOf(pid)<0;})
+    .sort(function(a,b){return String(a.due||"9").localeCompare(String(b.due||"9"));});
 }
 function mnGroups(L){
   var t0=mnDay(0),t3=mnDay(3),t7=mnDay(7),G=[["late","Прострочено"],["today","Сьогодні"],["d3","Наступні 3 дні"],["d7","Протягом тижня"],["none","Без терміну"],["far","Пізніше"]].map(function(g){return {k:g[0],name:g[1],list:[]};});
@@ -1242,6 +1262,9 @@ function drawMine(main){
   if(!pid){f.appendChild(el("div","empty","Вас немає серед людей пульта, тому задачі не показати"));return;}
   var G={},ix={kids:{}};mnGroups(mnList(pid)).forEach(function(g){G[g.k]=g;});
   var T=[["now","Зараз",["late","today"]],["d3","3 дні",["d3"]],["d7","Тиждень",["d3","d7"]],["none","Без терміну",["none"]]];
+  /* без «Пульта» далекі й поставлені задачі більше ніде не видно, тому вони закладками тут */
+  var boss=fdBoss();
+  if(!boss){T.push(["far","Пізніше",["far"]],["set","Я поставив",["set"]]);G.set={k:"set",name:"Я поставив",list:mnSet(pid)};}
   if(!T.some(function(t){return t[0]===U.mtab;}))U.mtab="now";
   var cur=null;
   T.forEach(function(t){
@@ -1258,9 +1281,9 @@ function drawMine(main){
     g.list.forEach(function(t){f.appendChild(scrTask(t,ix));});
   });
   else list.forEach(function(t){f.appendChild(scrTask(t,ix));});
-  if(!list.length)f.appendChild(el("div","empty",{now:"Прострочених і сьогоднішніх задач немає",d3:"На наступні 3 дні задач немає",d7:"На тиждень задач немає",none:"Задач без терміну немає"}[cur[0]]));
+  if(!list.length)f.appendChild(el("div","empty",{now:"Прострочених і сьогоднішніх задач немає",d3:"На наступні 3 дні задач немає",d7:"На тиждень задач немає",none:"Задач без терміну немає",far:"Задач з терміном пізніше ніж за тиждень немає",set:"Відкритих задач, які ви поставили іншим, немає"}[cur[0]]));
   var far=G.far.list.length;
-  if(far&&cur[0]==="d7")f.appendChild(el("div","binnote","Ще "+plur(far,"задача","задачі","задач")+" з терміном пізніше ніж за тиждень. Їх видно в «Пульті»."));
+  if(far&&boss&&cur[0]==="d7")f.appendChild(el("div","binnote","Ще "+plur(far,"задача","задачі","задач")+" з терміном пізніше ніж за тиждень. Їх видно в «Пульті»."));
 }
 function drawFeed(main){
   if(U.mine){drawMine(main);return;}
@@ -1333,7 +1356,7 @@ function fdRailTop(rail){
   var nn=fdNew().length;fdFav(nn);if(nn){eb.firstChild.appendChild(fdBadge(nn,plur(nn,"нерозібрана подія","нерозібрані події","нерозібраних подій")));eb.setAttribute("aria-label","Стрічка подій, нерозібраних: "+nn);}
   if(FD.ping){eb.classList.add("ping");FD.ping=false;}
   mk(!!U.mine,"mine","Мої задачі","Мої задачі: ті, де виконавець я",function(){U.feed=true;U.mine=true;render();}).id="mnb";
-  mk(!U.feed,"grid","Пульт","Пульт: контури, напрями, задачі",function(){U.feed=false;U.mine=false;render();});
+  if(fdBoss())mk(!U.feed,"grid","Пульт","Пульт: контури, напрями, задачі",function(){U.feed=false;U.mine=false;render();});
   if(!U.feed)rail.appendChild(el("div","sep"));
   var sd=$("side");if(sd)sd.classList.toggle("feedside",!!U.feed);
 }
@@ -1344,12 +1367,14 @@ function fdMe(){
   if(!b){b=el("button","me");b.id="mebtn";b.type="button";b.appendChild(el("span","av"));b.appendChild(el("span","nm"));box.appendChild(b);
     b.onclick=function(e){e.stopPropagation();var m={};try{m=window.pult.me()||{};}catch(x){}openPop(b,"",[{text:"Підключити своїх агентів",sub:"ключі агентів",fn:function(){window.open("connect.html","_blank");}},{text:"Вийти",sub:m.name||"",fn:function(){try{window.pult.signOut();}catch(x){}}}]);};}
   b.title=(me.name||"")+" · вийти";b.firstChild.textContent=initials(me.name)||"?";b.lastChild.textContent=me.name||"";
+  drawNotes();
 }
 
 /* ===== Шари вгорі пульта (замість колонки «Де я стою») ===== */
 function fdCrumbs(){
   var s=S.snap,V=FD.cv||window.__CV||"a";
-  var items=[{type:"company",id:"company",kind:"Компанія",name:"Lumpurini",who:"Уся компанія",col:"var(--data)",go:function(){go("company",null);}}];
+  var items=[{type:"company",id:"company",kind:"Компанія",name:"Lumpurini",who:"Уся компанія",col:"var(--data)",go:function(){go("company",null);}}],my=fdMy(),top=fdTop();
+  if(my){if(my.length>1){items[0].kind=top?plur(my.length,"контур","контури","контурів"):"Рівень";items[0].name="Мої контури";items[0].who="";}else items=[];}
   if(s&&S.layer!=="company"){var c=byIdIn(s.contours,S.layer);if(c)items.push({type:"contour",id:c.id,kind:"Контур",name:c.name,who:(c.resp.join(", ")||"без відповідального")+(c.helper.length?" · помічник "+c.helper.join(", "):""),col:ccol(c.id),go:function(){go(c.id,null);}});}
   if(s&&S.dir){var d=byIdIn(s.directions,S.dir);if(d)items.push({type:"direction",id:d.id,kind:"Напрям",name:d.name,who:(d.owner.join(", ")||"без власника"),col:dcol(d),go:function(){}});}
   var w=el("nav","ctop v-"+V);w.setAttribute("aria-label","Де я стою");
@@ -1359,11 +1384,11 @@ function fdCrumbs(){
     if(!last){var b=el("button","cchip");b.type="button";b.style.setProperty("--c",it.col);b.appendChild(el("span",null,it.name));b.title=it.kind+": перейти";b.onclick=it.go;row.appendChild(b);row.appendChild(el("span","csep","›"));return;}
     if(V==="a"){
       var h=el("div","chere");h.style.setProperty("--c",it.col);h.setAttribute("data-t",it.type+"|"+it.id);
-      h.appendChild(el("b",null,it.name));h.appendChild(el("span",null,it.kind+" · "+it.who));h.appendChild(micBtn({type:it.type,id:it.id},it.name));row.appendChild(h);
+      h.appendChild(el("b",null,it.name));h.appendChild(el("span",null,[it.kind,it.who].filter(Boolean).join(" · ")));h.appendChild(micBtn({type:it.type,id:it.id},it.name));row.appendChild(h);
     }else{
       if(items.length>1)row.lastChild&&row.removeChild(row.lastChild);
       var band=el("div","cband");band.style.setProperty("--c",it.col);band.setAttribute("data-t",it.type+"|"+it.id);
-      var tx=el("div","ctx");tx.appendChild(el("b",null,it.name));tx.appendChild(el("span",null,it.kind+" · "+it.who));band.appendChild(tx);band.appendChild(micBtn({type:it.type,id:it.id},it.name));
+      var tx=el("div","ctx");tx.appendChild(el("b",null,it.name));tx.appendChild(el("span",null,[it.kind,it.who].filter(Boolean).join(" · ")));band.appendChild(tx);band.appendChild(micBtn({type:it.type,id:it.id},it.name));
       w.appendChild(row);w.appendChild(band);
     }
   });
@@ -1502,7 +1527,7 @@ function fanState(sc,opts){try{var st=(window.pult.focusAnalysisState&&(opts===f
   if(st&&FAN.mode==="meeting"&&st.people&&st.state!=="thinking"&&st.people.slice().sort().join()!==FAN.people.slice().sort().join())return null;
   return st;}catch(e){return null;}}
 function fanBtn(box){
-  if(!window.pult.focusAnalysis||!fdHas("analyst"))return;
+  if(!window.pult.focusAnalysis||!fdHas("analyst")||fdTop())return;
   var b=el("button","fchip fan");b.type="button";b.title="Аналіз цього шару";b.setAttribute("aria-label",b.title);
   b.appendChild(svg("spark",15,2.2));b.appendChild(document.createTextNode("Аналіз"));
   var st=fanState(fanScope(),false);if(st&&st.state==="thinking")b.classList.add("busy");
@@ -1585,16 +1610,31 @@ function drawFan(){
 }
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&FAN.open){FAN.open=null;drawFan();}});
 
-/* які агенти підключені в людини */
+/* які агенти підключені в людини. Немає ключа: його кнопок не видно, підключити можна в меню під іменем */
 function fdHas(role){try{return window.pult.hasAgent?!!window.pult.hasAgent(role):true;}catch(e){return true;}}
-function fdAgents(){
-  var ch=$("chat");if(!ch)return;
-  var off=!fdHas("queue");document.body.classList.toggle("noqa",off);
-  var n=$("noag");
-  if(off&&!n){n=el("div","noag");n.id="noag";n.appendChild(document.createTextNode("Агент черги не підключений: вказівки збережуться в черзі. "));
-    var a=el("a",null,"Підключити");a.href="connect.html";a.target="_blank";n.appendChild(a);
-    var ag=$("agent");if(ag)ag.parentNode.insertBefore(n,ag);}
+function fdAgents(){document.body.classList.toggle("noqa",!fdHas("queue"));}
+/* кому показувати плитки, фокуси й аналіз. Права тримає сервер, тут лише вигляд */
+function fdBoss(){try{if(!window.pult.myScope)return true;var m=window.pult.myScope();return m==="contour"?!!fdMy():m!=="none";}catch(e){return true;}}
+/* керівник контуру: адреси його контурів. null означає всю компанію */
+function fdMy(){
+  try{if(!window.pult.myScope||window.pult.myScope()!=="contour"||!S.snap)return null;
+    var L=(window.pult.myContours()||[]).filter(function(id){return byIdIn(S.snap.contours,id);});return L.length?L:null;}catch(e){return null;}
 }
+/* спільний екран кількох своїх контурів: рівня компанії в людини немає */
+function fdGroups(g,items,sc,ix,cols,dense){
+  var s=S.snap,my=fdMy(),rows=[],wide=$("main").clientWidth||1000;g.classList.add("bycon");
+  /* більше двох рядів плиток не вміщається: беремо щільні */
+  if(!dense&&my.reduce(function(a,id){return a+Math.ceil(items.filter(function(o){return (byIdIn(s.directions,o.id)||{}).contour===id;}).length/cols);},0)>(innerHeight<720?1:2)){dense=true;cols=wide>=880?6:(wide>=620?4:3);g.className="grid dense bycon";g.style.gridTemplateColumns="repeat("+cols+",minmax(0,1fr))";}
+  s.contours.filter(function(c){return my.indexOf(c.id)>=0;}).sort(function(a,b){return a.name.localeCompare(b.name,"uk");}).forEach(function(c){
+    var L=items.filter(function(o){var d=byIdIn(s.directions,o.id);return d&&d.contour===c.id;}),T=lens(ix.top.filter(function(t){return inContour(t,c.id,ix);})),nl=T.filter(late).length;
+    var h=el("button","cgh");h.type="button";h.title="Відкрити контур";h.style.setProperty("--c",ccol(c.id));h.appendChild(el("i"));h.appendChild(el("b",null,c.name));
+    h.appendChild(el("span",null,T.length?plur(T.length,"задача","задачі","задач"):"задач немає"));if(nl)h.appendChild(el("span","lt",plur(nl,"прострочена","прострочені","прострочених")));
+    var ar=svg("right",15);h.appendChild(ar);h.onclick=function(){go(c.id,null,h);};g.appendChild(h);rows.push("max-content");
+    L.forEach(function(o){o.dense=dense;g.appendChild(plate(o));});for(var i=0;i<Math.ceil(L.length/cols);i++)rows.push("minmax(max-content,1fr)");
+  });
+  g.style.gridTemplateRows=rows.join(" ");
+}
+function fdTop(){return S.layer==="company"&&!S.dir&&!!fdMy();}
 
 /* ===== Пропозиції агента: однаково в черзі, пораді й аналізі — Так / Ні / Змінити + своє рішення ===== */
 var FP={};
@@ -1614,14 +1654,49 @@ function fpEditor(val,ph,onSend){
   var sb=ibtn("enter","Відправити в чергу",go);sb.className="ib fsend";r.appendChild(sb);w.appendChild(r);
   w._ta=ta;if(ta.value)setTimeout(function(){fdGrow(ta);},0);return w;
 }
+/* Готова відповідь із поради: людина бачить увесь текст, може поправити й сама надсилає коментар */
+function rpDone(k,v){
+  var m={};try{m=JSON.parse(localStorage.getItem("pult.replies")||"{}")||{};}catch(e){}
+  if(v===undefined)return m[k]||null;
+  m[k]=v;var ks=Object.keys(m);if(ks.length>100)ks.sort(function(a,b){return (m[a].at||0)-(m[b].at||0);}).slice(0,ks.length-100).forEach(function(x){delete m[x];});
+  try{localStorage.setItem("pult.replies",JSON.stringify(m));}catch(e){}
+}
+function rpRow(pr,i,st,ctx){
+  var key=ctx.key+"|"+i,R=st.rp||(st.rp={}),P=S.snap.people,r=R[i];
+  if(!r){r=R[i]={text:String(pr.reply),to:{},no:false,busy:false};(pr.people||[]).forEach(function(id){P.forEach(function(p){if(fdKey(p.id)===fdKey(id))r.to[p.id]=1;});});}
+  var row=el("div","fprop rp"+(r.no?" no":"")),done=rpDone(key);
+  row.appendChild(el("div","fpt",pr.text||"Відповісти коментарем"));
+  if(done){
+    row.classList.add("sent");var q=el("div","rpsent");String(done.text).split(/\n+/).forEach(function(x){if(x.trim())q.appendChild(el("p",null,x));});row.appendChild(q);
+    var ok=el("div","fpok");ok.appendChild(svg("ok",13));ok.appendChild(document.createTextNode(" Коментар надіслано"+(done.who?", тегнуто: "+done.who:"")));row.appendChild(ok);return row;
+  }
+  var qd=el("div","qd"),no=el("button","d-no"+(r.no?" on":""),"Ні");no.type="button";no.onclick=function(e){e.stopPropagation();r.no=!r.no;ctx.redraw();};
+  if(r.no){qd.appendChild(no);row.appendChild(qd);return row;}
+  var ta=el("textarea","foctxt rpt"),go=el("button","d-yes rpgo","Надіслати коментар");
+  ta.value=r.text;ta.maxLength=2000;ta.setAttribute("aria-label","Текст коментаря");
+  var fit=function(){ta.style.height="auto";ta.style.height=Math.max(58,ta.scrollHeight)+"px";},upd=function(){r.text=ta.value;go.disabled=r.busy||!ta.value.trim();ta.disabled=r.busy;};
+  ta.oninput=function(){upd();fit();};
+  var who=el("div","cmw");who.appendChild(el("span",null,"Тегнути:"));
+  P.filter(function(p){return p.id!==mnId();}).forEach(function(p){var b=el("button","fpp"),d=function(){b.className="fpp"+(r.to[p.id]?" on":"");b.setAttribute("aria-pressed",r.to[p.id]?"true":"false");};b.type="button";b.textContent=p.name;
+    b.onclick=function(e){e.stopPropagation();if(r.busy)return;if(r.to[p.id])delete r.to[p.id];else r.to[p.id]=1;d();};d();who.appendChild(b);});
+  go.type="button";go.title="Коментар одразу з'явиться в Notion";
+  go.onclick=function(e){e.stopPropagation();var tx=ta.value.trim();if(!tx||r.busy)return;r.busy=true;upd();go.textContent="Надсилаю…";
+    var ids=Object.keys(r.to),nm=ids.map(function(x){return (byIdIn(P,x)||{}).name;}).filter(Boolean).join(", ");
+    Promise.resolve().then(function(){return window.pult.addComment(ctx.page,tx,ids,{feed:ctx.feed_id});}).then(function(a){if(a&&a.ok===false)throw a;r.busy=false;rpDone(key,{text:tx,who:nm,at:Date.now()});msg("Коментар надіслано");ctx.redraw();},function(er){throw er;}).catch(function(er){r.busy=false;msg("Коментар не надіслано. "+((er&&er.message)||""),true);if(ta.isConnected){upd();go.textContent="Надіслати коментар";}else ctx.redraw();});};
+  if(r.busy)go.textContent="Надсилаю…";
+  qd.appendChild(go);qd.appendChild(no);qd.appendChild(el("span","rphint","Одразу з'явиться в Notion"));
+  row.appendChild(ta);row.appendChild(who);row.appendChild(qd);upd();setTimeout(fit,0);return row;
+}
 function fdProps(list,ctx){
-  var st=FP[ctx.key]||(FP[ctx.key]={dec:{},fix:{},own:""}),box=el("div","fprops");
+  var st=FP[ctx.key]||(FP[ctx.key]={dec:{},fix:{},own:""}),box=el("div","fprops"),qa=fdHas("queue");
   var base={task_ids:[],source:ctx.source};if(ctx.feed_id)base.feed_id=ctx.feed_id;if(ctx.context)base.context=ctx.context;
   var send=function(text,ids,i){return fpQ(Object.assign({},base,{text:text,task_ids:ids||[]})).then(function(){if(i!=null)st.dec[i]="sent";else st.own="";msg("Вказівку поставлено в чергу");ctx.redraw();},function(e){msg("Не додано в чергу. "+((e&&e.message)||""),true);});};
   list.forEach(function(pr,i){
+    if(pr.reply&&ctx.page&&window.pult.addComment){box.appendChild(rpRow(pr,i,st,ctx));return;}
     var d=st.dec[i],row=el("div","fprop"+(d?" "+d:""));
     row.appendChild(el("div","fpt",d==="sent"&&st.fix[i]?st.fix[i]:pr.text));
     if(d==="sent"){var ok=el("div","fpok");ok.appendChild(svg("ok",13));ok.appendChild(document.createTextNode(" У черзі"));row.appendChild(ok);box.appendChild(row);return;}
+    if(!qa){box.appendChild(row);return;}
     var qd=el("div","qd");
     var mk=function(key,label,fn){var b=el("button","d-"+key+(d===key?" on":""),label);b.type="button";b.onclick=function(e){e.stopPropagation();fn(b);};qd.appendChild(b);};
     mk("yes","Так",function(b){b.disabled=true;send(pr.text,pr.task_ids,i);});
@@ -1631,6 +1706,7 @@ function fdProps(list,ctx){
     if(d==="fix"){var ed=fpEditor(st.fix[i],"Як змінити",function(v){st.fix[i]=v;send(v,pr.task_ids,i);});ed.setAttribute("data-fp",i);ed._ta.oninput=function(){st.fix[i]=ed._ta.value;};row.appendChild(ed);}
     box.appendChild(row);
   });
+  if(!qa)return box;
   var own=el("div","fpown");own.appendChild(el("div","fpl","Ваше рішення"));
   var oe=fpEditor(st.own,ctx.ownPh||"Своя вказівка по цьому: голосом або текстом",function(v){send(v,[],null);});
   oe._ta.oninput=function(){st.own=oe._ta.value;};own.appendChild(oe);box.appendChild(own);
@@ -1861,6 +1937,178 @@ function fdPlanInfo(box,a){
 }
 /* рядок плану, де агент питає, а не пропонує дію */
 function fdAsk(pi){return !!pi&&/\?\s*$/.test(String(pi.action||""));}
+
+/* ===== Зауваження до самого пульта: кнопка на кожному екрані, місце записується саме, відповідь у журналі =====
+   pult.notes, noteCreate, noteReply, noteOk, noteBack, noteSeen, noteShot */
+IC.note='<path d="M4 5h16v11H11l-4.5 4v-4H4z"></path><path d="M12 8v3.6"></path><path d="M12 13.6v.2"></path>';
+IC.clip='<rect x="4" y="5" width="16" height="14" rx="2"></rect><path d="M4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 17"></path><circle cx="15.5" cy="9.5" r="1.2"></circle>';
+var NT={open:false,tab:"new",d:null,busy:false,err:"",sent:"",re:{},hold:{},shot:{},all:false,dirty:false};
+var NST={new:["Прийнято",""],work:["В роботі","w"],owner:["Чекає рішення","o"],fixed:["Виправлено","ok"],closed:["Закрито","off"]};
+function ntOn(){if(!window.pult.noteCreate||!window.pult.notes)return false;try{return !!(window.pult.me()||{}).name;}catch(e){return false;}}
+function ntList(){try{return window.pult.notes()||[];}catch(e){return [];}}
+function ntNew(){return ntList().filter(function(n){return n.mine&&n.unseen;});}
+function ntKey(){
+  if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();
+  var b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;
+  return Array.prototype.map.call(b,function(x){return ("0"+x.toString(16)).slice(-2);}).join("").replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,"$1-$2-$3-$4-$5");
+}
+var NTE={empty:"Напишіть текст зауваження.",too_long:"Текст задовгий: до 4000 знаків.",too_many_shots:"Можна додати до 3 скриншотів.",bad_image:"Скриншот не підійшов: потрібен PNG, JPEG або WebP.",image_too_big:"Скриншот завеликий: до 3 МБ.",not_saved:"Сервер не зберіг, спробуйте ще раз."};
+function ntLost(r){return r&&r.shots_lost?" Скриншот не зберігся: додайте його ще раз відповіддю в журналі.":"";}
+function ntWatch(on){try{if(window.pult.notesWatch)window.pult.notesWatch(on);}catch(e){}}
+/* де людина зараз: рядок для неї й дані для того, хто виправляє */
+function ntPlace(){
+  var p=[],m=U.modal,s=S.snap||{},c={screen:U.feed?(U.mine?"mine":"feed"):"pult",width:innerWidth,height:innerHeight,theme:document.body.classList.contains("lb")?"light":"dark",url:location.origin+location.pathname};
+  if(U.feed&&!U.mine){p.push("Стрічка");c.tab=FD.tab;p.push({new:"Нові",later:"Відкладені",trash:"Кошик",alarm:"Тривоги"}[FD.tab]);}
+  else if(U.feed){p.push("Мої задачі");c.tab=U.mtab||"now";p.push({now:"Зараз",d3:"3 дні",d7:"Тиждень",none:"Без терміну",far:"Пізніше",set:"Я поставив"}[c.tab]);}
+  else{p.push("Пульт");c.tab=U.tab;c.layer=S.layer;c.dir=S.dir||null;var l=byIdIn(s.contours,S.layer),d=S.dir&&byIdIn(s.directions,S.dir);if(l)p.push(l.name);if(d)p.push(d.name);
+    p.push({tasks:"Задачі",contours:"Контури",dirs:"Напрями",people:"Люди",inis:"Ініціативи",nodes:"Вузли"}[U.tab]);}
+  if($("side").classList.contains("dopen")){p.push("Вказівки");c.window="commands";}
+  if(FAN.open){p.push("Аналіз");c.window="analysis";}
+  if(m){var r=m.id&&fcRec(m.id),n=m.name||(r&&(r.title||r.name))||"";p.push("вікно"+(n?" «"+n+"»":""));c.window=m.kind;c.item=m.id||null;}
+  return {place:p.filter(Boolean).join(" › "),context:c};
+}
+function ntDraft(){
+  if(NT.d)return NT.d;
+  var d=null;try{d=JSON.parse(localStorage.getItem("pult.note")||"null");}catch(e){}
+  NT.d=d&&d.key?d:{key:ntKey(),text:"",shots:[],at:null};if(!NT.d.shots)NT.d.shots=[];return NT.d;
+}
+function ntKeep(){
+  var d=NT.d;if(!d)return;
+  try{if(!d.text&&!d.shots.length){localStorage.removeItem("pult.note");return;}
+    try{localStorage.setItem("pult.note",JSON.stringify(d));}catch(e){localStorage.setItem("pult.note",JSON.stringify({key:d.key,text:d.text,at:d.at,shots:[]}));}}catch(e){}
+}
+/* місце запам'ятовуємо, коли людина почала писати */
+function ntMark(d){if(!d.text.trim()&&!d.shots.length)d.at=null;else if(!d.at)d.at=ntPlace();}
+/* скриншот стискаємо в браузері */
+function ntShrink(file){
+  return new Promise(function(ok,no){
+    if(!file||!/^image\//.test(file.type)||/svg/.test(file.type)){no({message:"Можна додати лише зображення."});return;}
+    var u=URL.createObjectURL(file),im=new Image();
+    im.onerror=function(){URL.revokeObjectURL(u);no({message:"Зображення не відкрилося."});};
+    im.onload=function(){
+      var k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+      var g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+      ok({name:String(file.name||"screenshot").replace(/\.\w+$/,"")+".jpg",type:"image/jpeg",data:c.toDataURL("image/jpeg",.85)});
+    };im.src=u;
+  });
+}
+function ntAdd(files,o,after){
+  var L=Array.prototype.slice.call(files||[]);if(!L.length)return;
+  NT.err="";
+  L.reduce(function(p,f){return p.then(function(){if(o.shots.length>=3)throw {message:"Можна додати до 3 скриншотів."};return ntShrink(f).then(function(x){if(o.shots.length<3)o.shots.push(x);});});},Promise.resolve())
+    .catch(function(e){NT.err=(e&&e.message)||"Скриншот не додано.";}).then(after);
+}
+/* поле з мікрофоном і скриншотами: одне для нового зауваження й для відповіді */
+function ntField(o,ph,btn,change,send){
+  var w=el("div","ntf"),ta=el("textarea","foctxt"),row=el("div","ntb"),go=el("button","go",btn);
+  ta.placeholder=ph;ta.setAttribute("aria-label",ph);ta.maxLength=4000;ta.value=o.text||"";
+  var upd=function(){go.disabled=NT.busy||!ta.value.trim();ta.style.height="auto";ta.style.height=Math.max(66,Math.min(220,ta.scrollHeight))+"px";};
+  ta.oninput=function(){o.text=ta.value;change();upd();};
+  ta.onkeydown=function(e){if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)&&!go.disabled){e.preventDefault();send();}};
+  var again=function(){change();NT.focus=true;drawNotes(true);};
+  ta.onpaste=function(e){var f=Array.prototype.filter.call((e.clipboardData||{}).files||[],function(x){return /^image\//.test(x.type);});if(f.length){e.preventDefault();ntAdd(f,o,again);}};
+  w.appendChild(ta);
+  if(o.shots.length){var th=el("div","nts");o.shots.forEach(function(x,i){var b=el("div","ntt"),im=el("img");im.src=x.data;im.alt="Скриншот "+(i+1);b.appendChild(im);b.appendChild(ibtn("x","Прибрати скриншот",function(){o.shots.splice(i,1);again();}));th.appendChild(b);});w.appendChild(th);}
+  var fi=el("input");fi.type="file";fi.accept="image/*";fi.multiple=true;fi.hidden=true;fi.onchange=function(){ntAdd(fi.files,o,again);};w.appendChild(fi);
+  var sb=el("button","ntsb");sb.type="button";sb.appendChild(svg("clip",15));sb.appendChild(document.createTextNode("Скриншот"));sb.title="Вибрати файл. Або вставте з буфера: Ctrl+V";sb.disabled=o.shots.length>=3;sb.onclick=function(){fi.click();};
+  var mc=fpMic(ta);if(mc)row.appendChild(mc);row.appendChild(sb);
+  go.type="button";go.onclick=function(){var run=function(){o.text=ta.value;if(ta.value.trim())send();};if(U.rec)Promise.resolve(window.pult.stopDictation()).then(run);else run();};
+  row.appendChild(el("span","sp"));row.appendChild(go);w.appendChild(row);w._ta=ta;setTimeout(upd,0);return w;
+}
+function ntDo(fn,done){
+  NT.busy=true;NT.err="";drawNotes(true);
+  Promise.resolve().then(fn).then(function(r){if(r&&r.ok===false)throw {code:r.code,message:r.why||r.message};NT.busy=false;done(r||{});drawNotes(true);},function(e){throw e;})
+    .catch(function(e){NT.busy=false;NT.err="Не надіслано, текст збережено. "+(NTE[e&&(e.code||e.message)]||(e&&e.message)||"");drawNotes(true);});
+}
+function ntSend(){
+  var d=ntDraft();if(NT.busy||!d.text.trim())return;ntMark(d);
+  ntDo(function(){return window.pult.noteCreate({key:d.key,text:d.text.trim(),place:d.at.place,context:d.at.context,shots:d.shots});},function(r){
+    NT.d=null;try{localStorage.removeItem("pult.note");}catch(e){}NT.sent="Дякуємо, надіслано"+(r.no?" під номером "+r.no:"")+". Відповідь буде в журналі."+ntLost(r);});
+}
+function ntSee(){
+  var L=ntNew();if(!L.length)return;L.forEach(function(n){NT.hold[n.id]=1;});
+  try{Promise.resolve(window.pult.noteSeen(L.map(function(n){return n.id;}))).catch(function(){});}catch(e){}
+}
+function ntShots(box,m){
+  if(!(m.shots||[]).length)return;var w=el("div","nts");
+  m.shots.forEach(function(x){var b=el("button","ntt"),im=el("img");b.type="button";b.title="Відкрити скриншот";im.alt="Скриншот";b.appendChild(im);w.appendChild(b);
+    var put=function(u){NT.shot[x.id]={u:u,t:Date.now()};im.src=u;},have=NT.shot[x.id]; /* посилання живе 5 хвилин */
+    if(have&&Date.now()-have.t<24e4)im.src=have.u;else Promise.resolve().then(function(){return window.pult.noteShot(x.id);}).then(put,function(){b.title="Скриншот не завантажився";});
+    b.onclick=function(){if(!im.src)return;var o=el("div","ntbig"),i=el("img");i.src=im.src;i.alt="Скриншот";o.appendChild(i);o.id="ntbig";o.onclick=function(){o.remove();};document.body.appendChild(o);};});
+  box.appendChild(w);
+}
+function ntCard(n){
+  var c=el("article","ntc"+(NT.hold[n.id]||n.unseen?" nfresh":"")),h=el("div","nth"),st=NST[n.state]||NST.new;c.setAttribute("data-n",n.id);
+  h.appendChild(el("b",null,"№ "+n.no));h.appendChild(el("span",null,[!n.mine&&n.author,fdTime(n.at)].filter(Boolean).join(" · ")));h.appendChild(el("i","ntst "+st[1],st[0]));c.appendChild(h);
+  if(n.place)c.appendChild(el("div","ntp",n.place));
+  (n.messages||[]).forEach(function(m,i){var cl=m.by!=="person",r=el("div","ntm"+(cl?" cl":""));if(i)r.appendChild(el("small",null,(m.by==="owner"?(m.name||"Відповідь"):cl?"Відповідь":(m.name||"Ви"))+(m.at?" · "+fdTime(m.at):"")));
+    String(m.text||"").split(/\n+/).forEach(function(x){if(x.trim())r.appendChild(el("p",null,x));});ntShots(r,m);c.appendChild(r);});
+  if(n.state==="closed")return c;
+  var R=NT.re[n.id],row=el("div","ntb");
+  var bt=function(t,cl,fn){var b=el("button",cl,t);b.type="button";b.disabled=NT.busy;b.onclick=fn;row.appendChild(b);};
+  if(R&&R.open){
+    c.appendChild(ntField(R,R.back?"Що лишилося не так?":"Ваша відповідь","Надіслати",function(){},function(){if(NT.busy)return;var tx=R.text.trim();
+      ntDo(function(){return R.back?window.pult.noteBack(n.id,tx,R.shots,R.key):window.pult.noteReply(n.id,tx,R.shots,R.key);},function(r){delete NT.re[n.id];NT.err=ntLost(r).trim();});}));
+    bt("Скасувати","",function(){R.open=false;drawNotes(true);});row.classList.add("und");
+  }else{
+    var op=function(back){return function(){var o=NT.re[n.id]||(NT.re[n.id]={key:ntKey(),text:"",shots:[]});o.open=true;o.back=back;NT.focusN=n.id;drawNotes(true);};};
+    if(n.state==="fixed"&&n.mine){bt("Усе добре","go",function(){ntDo(function(){return window.pult.noteOk(n.id);},function(){NT.hold[n.id]=1;});});bt("Не виправлено","",op(true));}
+    else bt("Відповісти","",op(false));
+  }
+  c.appendChild(row);return c;
+}
+/* кнопка: завжди на тому самому місці, поверх вікон */
+function ntButton(){
+  var b=$("ntbtn"),rb=document.querySelector(".rail .rb");if(!rb)return;
+  if(!ntOn()){if(b)b.remove();var o=$("ntgap");if(o)o.remove();return;}
+  var gap=$("ntgap");if(!gap){gap=el("div");gap.id="ntgap";rb.insertBefore(gap,rb.firstChild);}
+  if(!b){b=el("button");b.id="ntbtn";b.type="button";var i=el("i");i.appendChild(svg("note",18));b.appendChild(i);b.appendChild(el("span",null,"Зауваження"));document.body.appendChild(b);
+    b.title="Зауваження до пульта: що заважає або що покращити";b.onmousedown=function(e){e.stopPropagation();};
+    b.onclick=function(e){e.stopPropagation();NT.open=!NT.open;ntWatch(NT.open);NT.sent="";NT.err="";NT.hold={};if(NT.open){NT.tab=ntNew().length?"log":"new";NT.focus=true;}drawNotes(true);};
+    window.addEventListener("resize",ntPos);}
+  ntPos();b.className=NT.open?"on":"";
+  var n=ntNew().length,bd=b.querySelector(".rdot");if(bd)bd.remove();
+  if(n)b.firstChild.appendChild(el("b","rdot",String(n)));
+  b.setAttribute("aria-label","Зауваження до пульта"+(n?", нових відповідей: "+n:""));
+}
+function ntPos(){var g=$("ntgap"),b=$("ntbtn");if(!g||!b)return;var r=g.getBoundingClientRect();b.style.left=r.left+"px";b.style.top=r.top+"px";}
+function drawNotes(force){
+  if(!NT)return; /* перший виклик іде до оголошення NT */
+  ntButton();
+  var w=$("notes");
+  if(!NT.open||!ntOn()){if(w)w.remove();return;}
+  if(w&&!force){ /* не збивати людину, поки вона пише */
+    if(NT.tab==="new"){var pl=$("ntplace");if(pl)pl.textContent=(ntDraft().at||ntPlace()).place;var tb=$("ntlogt");if(tb)ntCount(tb);return;}
+    if(w.contains(document.activeElement)&&document.activeElement.tagName==="TEXTAREA"){NT.dirty=true;return;}
+  }
+  NT.dirty=false;
+  var old=w&&w.querySelector(".ntl"),top=old?old.scrollTop:0;
+  if(!w){w=el("section");w.id="notes";w.setAttribute("role","dialog");w.setAttribute("aria-label","Зауваження до пульта");w.addEventListener("mousedown",function(e){e.stopPropagation();});w.addEventListener("click",function(e){e.stopPropagation();});
+    w.addEventListener("focusout",function(){setTimeout(function(){if(NT.dirty)drawNotes();},0);});document.body.appendChild(w);}
+  w.textContent="";
+  var h=el("div","ntw"),sg=el("div","sgm"),mk=function(k,t){var b=el("button","t"+(NT.tab===k?" sel":""),t);b.type="button";b.setAttribute("aria-pressed",NT.tab===k?"true":"false");b.onclick=function(){NT.tab=k;NT.err="";NT.sent="";NT.focus=true;drawNotes(true);};sg.appendChild(b);return b;};
+  mk("new","Зауваження");var lt=mk("log","Журнал");lt.id="ntlogt";ntCount(lt);h.appendChild(sg);h.appendChild(ibtn("x","Закрити",function(){NT.open=false;ntWatch(false);drawNotes(true);}));w.appendChild(h);
+  var note=function(box){if(NT.err){var e=el("div","nte",NT.err);e.setAttribute("role","alert");box.appendChild(e);}};
+  if(NT.tab==="new"){
+    if(NT.sent){var ok=el("div","ntok");ok.setAttribute("role","status");ok.appendChild(svg("ok",15));ok.appendChild(document.createTextNode(NT.sent));w.appendChild(ok);}
+    var d=ntDraft(),f=ntField(d,"Що заважає або що покращити?",NT.busy?"Надсилаю…":"Надіслати",function(){ntMark(d);ntKeep();NT.sent="";var p=$("ntplace");if(p)p.textContent=(d.at||ntPlace()).place;var k=w.querySelector(".ntok");if(k)k.remove();},ntSend);
+    var pl=el("div","ntp");pl.appendChild(document.createTextNode("Місце запишеться саме: "));var pt=el("span",null,(d.at||ntPlace()).place);pt.id="ntplace";pl.appendChild(pt);
+    f.insertBefore(pl,f.querySelector(".ntb"));w.appendChild(f);note(w);
+    if(NT.focus)setTimeout(function(){f._ta.focus();f._ta.setSelectionRange(f._ta.value.length,f._ta.value.length);},0);
+  }else{
+    ntSee();note(w);
+    var L=ntList(),box=el("div","ntl"),oth=L.some(function(n){return !n.mine;});try{if(window.pult.notesAdmin)oth=!!window.pult.notesAdmin();}catch(e){}
+    if(oth){var q=el("div","sgm ntseg");[["Мої",false],["Усі",true]].forEach(function(x){var b=el("button","t"+(NT.all===x[1]?" sel":""),x[0]);b.type="button";b.onclick=function(){NT.all=x[1];drawNotes(true);};q.appendChild(b);});w.appendChild(q);}
+    if(!NT.all||!oth)L=L.filter(function(n){return n.mine;});
+    if(!L.length)box.appendChild(el("div","empty","Зауважень поки немає"));
+    L.forEach(function(n){box.appendChild(ntCard(n));});w.appendChild(box);box.scrollTop=top;
+    if(NT.focusN){var c=box.querySelector('[data-n="'+NT.focusN+'"] textarea');NT.focusN=null;if(c)setTimeout(function(){c.focus();c.scrollIntoView({block:"nearest"});},0);}
+  }
+  NT.focus=false;
+}
+function ntCount(b){b.textContent="Журнал";var n=ntNew().length;if(n)b.appendChild(el("span","hot",String(n)));}
+document.addEventListener("keydown",function(e){if(e.key!=="Escape")return;var g=$("ntbig");if(g){g.remove();e.stopImmediatePropagation();return;}if(NT.open){NT.open=false;ntWatch(false);drawNotes(true);e.stopImmediatePropagation();}},true);
+window.pult.onChange(function(w){if(w==="notes")drawNotes();});
 
 function fdPoke(what){if(what==="feed")FD.ping=!U.feed||!!U.mine;if(what==="analysis"){if(FAN.open)drawFan();var fb=document.querySelector(".fchip.fan");if(fb){var st=fanState(fanScope());fb.classList.toggle("busy",!!(st&&st.state==="thinking"));}return;}if(S.snap)softRender();}
 window.__fdpoke=fdPoke;

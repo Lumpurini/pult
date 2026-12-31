@@ -101,6 +101,19 @@
     ch.subscribe();
   }
 
+  // керівник компанії може все, керівник контуру усе у своєму контурі (Ігор, 31.12.2026). Остаточно вирішує сервер
+  function manages(id) {
+    if (!D.me) return false;
+    if (D.me.any == null ? D.me.alarms : D.me.any) return true;
+    var s = D.snap, L = D.me.leads || [], r = s && L.length ? recById(id) : null; if (!r) return false;
+    var src = [r], cs = [];
+    if (s.contours.indexOf(r) >= 0) cs.push(r.id);
+    if (s.directions.indexOf(r) >= 0) cs.push(r.contour);
+    if (r.node) { var n = recById(r.node); if (n) src.push(n); }
+    src.forEach(function (x) { cs = cs.concat(x.contours || [], (x.dirs || []).map(function (u) { var d = recById(u); return d && d.contour; })); });
+    return cs.some(function (c) { return c && L.indexOf(c) >= 0; });
+  }
+
   /* ---------- Зауваження ---------- */
   var PULT_VER = "2026-12-31", NW = { open: false, t: null };
   function loadNotes() {
@@ -124,7 +137,7 @@
       return sb.from("app_user").select("person_id,name,email,alarms").eq("person_id", r.data).single().then(function (u) {
         D.me = { id: u.data.person_id, name: u.data.name, email: u.data.email, alarms: !!u.data.alarms, scope: "company", hasClaude: true };
         return sb.rpc("my_role").then(function (q) { // не прочиталося: показуємо як раніше, права все одно тримає сервер
-          if (q.data) { D.me.scope = q.data.scope || "none"; D.me.contours = q.data.contours || []; D.me.hasClaude = !!q.data.has_claude; }
+          if (q.data) { D.me.scope = q.data.scope || "none"; D.me.contours = q.data.contours || []; D.me.leads = q.data.leads || []; D.me.any = !!q.data.edits_any; D.me.hasClaude = !!q.data.has_claude; }
           aemit("me");
           return loadAll().then(live).then(function () { loadNotes(); watchNotes(); });
         });
@@ -228,7 +241,7 @@
       var no = { due: false, prio: false, resp: false }, s = D.snap, r = recById(id); if (!r || !D.me) return no;
       var auto = s.autos.indexOf(r) >= 0; if (!auto && s.tasks.indexOf(r) < 0) return no;
       var by = auto ? (D.setBy && D.setBy[id]) || [] : r.setByIds || [], ex = (auto ? r.execIds : r.respIds) || [];
-      var lead = !!D.me.alarms || by.indexOf(D.me.id) >= 0, any = lead || ex.indexOf(D.me.id) >= 0;
+      var lead = manages(id) || by.indexOf(D.me.id) >= 0, any = lead || ex.indexOf(D.me.id) >= 0;
       return { due: any, prio: lead, resp: any };
     },
     priorities: function () { return ["Критично", "Терміново", "Важливо", "Планово"]; },
@@ -351,6 +364,8 @@
     focusItems: function (focusId) { return D.flink.filter(function (l) { return fid(l.focus_layer, l.focus_ord) === focusId; }).map(function (l) { return l.item_id; }); },
     // поставити / зняти галочку напряму; зняття також відв'язує запис від усіх фокусів, до яких він вів
     mark: function (id, on) {
+      // запис веде ще й до чужого рівня: зняти галочку може лише той, хто керує тим рівнем
+      if (!on && linksOf(id).some(function (l) { return !(l.focus_layer === "company" ? D.me.any : manages(l.focus_layer)); })) return Promise.reject({ code: "not_yours", message: "Запис веде до фокуса іншого рівня. Зняти позначку може керівник того рівня." });
       var drop = on ? Promise.resolve() : sb.from("focus_link").delete().eq("item_id", id).then(chk);
       return drop.then(function () { return markNow([{ id: id, on: !!on }]); }).then(function (j) {
         return loadFocus().then(function () { var r = recById(id); return { ok: j.ok !== false, done: true, focus: !!(r && r.focus), why: j.why }; });
@@ -382,6 +397,8 @@
 
     /* тривоги: одна оцінка на всіх, без підпису; оцінена тривога зникає зі списку */
     canAlarms: function () { return !!(D.me && D.me.alarms); },
+    canManage: function (id) { return manages(id); }, // керівник компанії або керівник контуру цього запису: усі дії, зокрема «Фокус»
+    canFocusLayer: function (layer) { return layer === "company" ? !!(D.me && D.me.any) : manages(layer); }, // чи може змінювати фокуси цього рівня
     myContours: function () { return (D.me && D.me.contours) || []; }, // адреси контурів, де людина відповідальний, помічник або власник напряму
     // Зауваження до самого пульта. Список: свої, в адміністратора зауважень усі
     notes: function () { return D.notes || []; },
