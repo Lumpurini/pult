@@ -114,6 +114,18 @@
     return cs.some(function (c) { return c && L.indexOf(c) >= 0; });
   }
 
+  // власник напряму ставить «Фокус» на задачі свого напряму (Ігор, 31.12.2026); самі фокуси не змінює
+  function ownsTask(id) {
+    var s = D.snap, r = s && D.me ? recById(id) : null; if (!r || s.tasks.indexOf(r) < 0) return false;
+    return (r.dirs || []).some(function (u) { var d = recById(u); return d && (d.ownerIds || []).indexOf(D.me.id) >= 0; });
+  }
+  function canLink(id, layer) { // чи може людина прив'язати цей запис до фокуса цього рівня й відв'язати
+    if (layer === "company" ? D.me.any : manages(layer)) return true;
+    if (layer === "company" || !ownsTask(id)) return false;
+    var r = recById(id), ds = r.dirs || [];
+    return ds.concat(r.contours || [], ds.map(function (u) { var d = recById(u); return d && d.contour; })).indexOf(layer) >= 0;
+  }
+
   /* ---------- Зауваження ---------- */
   var PULT_VER = "2026-12-31", NW = { open: false, t: null };
   function loadNotes() {
@@ -365,7 +377,7 @@
     // поставити / зняти галочку напряму; зняття також відв'язує запис від усіх фокусів, до яких він вів
     mark: function (id, on) {
       // запис веде ще й до чужого рівня: зняти галочку може лише той, хто керує тим рівнем
-      if (!on && linksOf(id).some(function (l) { return !(l.focus_layer === "company" ? D.me.any : manages(l.focus_layer)); })) return Promise.reject({ code: "not_yours", message: "Запис веде до фокуса іншого рівня. Зняти позначку може керівник того рівня." });
+      if (!on && linksOf(id).some(function (l) { return !canLink(id, l.focus_layer); })) return Promise.reject({ code: "not_yours", message: "Запис веде до фокуса іншого рівня. Зняти позначку може керівник того рівня." });
       var drop = on ? Promise.resolve() : sb.from("focus_link").delete().eq("item_id", id).then(chk);
       return drop.then(function () { return markNow([{ id: id, on: !!on }]); }).then(function (j) {
         return loadFocus().then(function () { var r = recById(id); return { ok: j.ok !== false, done: true, focus: !!(r && r.focus), why: j.why }; });
@@ -397,7 +409,7 @@
 
     /* тривоги: одна оцінка на всіх, без підпису; оцінена тривога зникає зі списку */
     canAlarms: function () { return !!(D.me && D.me.alarms); },
-    canManage: function (id) { return manages(id); }, // керівник компанії або керівник контуру цього запису: усі дії, зокрема «Фокус»
+    canManage: function (id) { return manages(id) || ownsTask(id); }, // чи може людина ставити «Фокус» на цей запис: керівник компанії, керівник контуру, а на задачу ще й власник її напряму. Поля задачі: canEdit
     canFocusLayer: function (layer) { return layer === "company" ? !!(D.me && D.me.any) : manages(layer); }, // чи може змінювати фокуси цього рівня
     myContours: function () { return (D.me && D.me.contours) || []; }, // адреси контурів, де людина відповідальний, помічник або власник напряму
     // Зауваження до самого пульта. Список: свої, в адміністратора зауважень усі
