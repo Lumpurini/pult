@@ -114,7 +114,7 @@
     return cs.some(function (c) { return c && L.indexOf(c) >= 0; });
   }
 
-  // власник напряму ставить «Фокус» на задачі свого напряму (Ігор, 31.12.2026); самі фокуси не змінює
+  // власник напряму змінює задачі свого напряму й ставить на них «Фокус» (Ігор, 31.12.2026); самі фокуси не змінює
   function ownsTask(id) {
     var s = D.snap, r = s && D.me ? recById(id) : null; if (!r || s.tasks.indexOf(r) < 0) return false;
     return (r.dirs || []).some(function (u) { var d = recById(u); return d && (d.ownerIds || []).indexOf(D.me.id) >= 0; });
@@ -240,7 +240,7 @@
       var no = { due: false, prio: false, resp: false }, s = D.snap, r = recById(id); if (!r || !D.me) return no;
       var auto = s.autos.indexOf(r) >= 0; if (!auto && s.tasks.indexOf(r) < 0) return no;
       var by = auto ? (D.setBy && D.setBy[id]) || [] : r.setByIds || [], ex = (auto ? r.execIds : r.respIds) || [];
-      var lead = manages(id) || by.indexOf(D.me.id) >= 0, any = lead || ex.indexOf(D.me.id) >= 0;
+      var lead = manages(id) || ownsTask(id) || by.indexOf(D.me.id) >= 0, any = lead || ex.indexOf(D.me.id) >= 0;
       return { due: any, prio: lead, resp: any };
     },
     priorities: function () { return ["Критично", "Терміново", "Важливо", "Планово"]; },
