@@ -219,7 +219,7 @@ function micBtn(target,name){
   return b;
 }
 function focBtn(kind,id){
-  if(!F.can(kind))return null;
+  if(!F.can(kind)||!fcCan(id))return null;
   var on=F.on(id);
   var b=ibtn("target",on?"Зняти відмітку фокуса":"Відмітити: веде до фокуса",function(e,btn){F.toggle(id,btn);});
   b.style.color=on?"var(--green)":"";if(fcWait(id))b.classList.add("fwait");
@@ -526,6 +526,7 @@ function focusChips(){
     b.appendChild(svg("target",15,2.2));if(slots>1)b.appendChild(document.createTextNode(order));
     b.onclick=function(){openModal({kind:"focus",order:order,layer:F.layer(),name:nm+(slots>1?" "+order:"")});};box.appendChild(b);
   });
+  if(!fcLay(F.layer()))return box;
   var free=0;for(var i=1;i<=slots;i++){if(!used[i]){free=i;break;}}
   if(free){
     var a=el("button","fchip add","+");a.type="button";a.title="Додати: "+nm.toLowerCase();a.setAttribute("aria-label",a.title);a.appendChild(svg("target",15,2.2));
@@ -686,7 +687,8 @@ function scrTask(t,ix,nested){
   var a=el("article","tk"+(tfon?" foc":"")+(k.length&&!nested?" mother":"")+(open?" open":""));
   a.style.setProperty("--c",PC[t.prio]||"var(--line)");a.setAttribute("data-t","task|"+t.id);
   var L=el("div","tkl"),sq=el("span","sq");sq.title=t.prio||"Без важливості";if(!U.mine)L.appendChild(sq);else{a.classList.add("my");if(tfon){var fi=ftarget(20,"ft");fi.setAttribute("title","У фокусі");L.appendChild(fi);}}
-  if(!t.closed&&!U.mine&&F.can("task")){
+  if(tfon&&!U.mine&&!fcCan(t.id)){var fs=ftarget(20,"ft");fs.setAttribute("title","У фокусі");L.appendChild(fs);}
+  if(!t.closed&&!U.mine&&F.can("task")&&fcCan(t.id)){
     var fb=el("button","fq"+(tfon?" on":"")+(fcWait(t.id)?" wait":""));fb.type="button";
     var fl=tfon?"Зняти відмітку фокуса":"Відмітити: веде до фокуса";fb.title=fl;fb.setAttribute("aria-label",fl);fb.setAttribute("aria-pressed",tfon?"true":"false");
     fb.innerHTML='<svg aria-hidden="true" width="14" height="14" viewBox="0 0 280 280"><circle cx="140" cy="140" r="112" fill="none" stroke="currentColor" stroke-width="28"></circle><circle cx="140" cy="140" r="58" fill="none" stroke="currentColor" stroke-width="28"></circle><circle cx="140" cy="140" r="22" fill="currentColor"></circle></svg>';
@@ -779,7 +781,7 @@ function drawModal(){
       var rd=el("div","foctext",cf.text);b.appendChild(rd);
       var ed=el("button",null,"Змінити");ed.type="button";ed.onclick=function(){m.edit=true;drawModal();};bt.appendChild(ed);var rmf=el("button",null,"Зняти фокус");rmf.type="button";rmf.onclick=function(){saveF("");};bt.appendChild(rmf);
     }
-    b.appendChild(bt);
+    if(fcLay(m.layer))b.appendChild(bt);
     if(cf){
       var ids=[];try{ids=window.pult.focusItems(cf.id)||[];}catch(e){}
       var pool=s.directions.concat(s.contours,s.initiatives,s.nodes,all,s.autos),names=ids.map(function(id){var x=byIdIn(pool,id);return x&&(x.name||x.title);}).filter(Boolean);
@@ -1751,6 +1753,9 @@ function fcOptions(id){
   });
   return out;
 }
+/* хто може міняти фокус: каже pult.canManage (запис) і pult.canFocusLayer (рівень) */
+function fcCan(id){try{return !window.pult.canManage||!!window.pult.canManage(id);}catch(e){return true;}}
+function fcLay(layer){try{return !window.pult.canFocusLayer||!!window.pult.canFocusLayer(layer);}catch(e){return true;}}
 function fcSetFocus(layer,ln){
   var s=window.pult.snapshot()||{},kind=layer==="company"?"компанії":(byIdIn(s.contours,layer)?"контуру":"напряму");
   var nm=layer==="company"?"Фокус компанії":(kind==="контуру"?"Фокус контуру":"Фокус напряму"),slots=layer==="company"?3:(kind==="контуру"?2:1);
@@ -1765,10 +1770,11 @@ function fcRun(id,fn,okText){
   },function(e){delete FCB[id];F.fail(e);render();});
 }
 function fcToggle(id,anchor){
-  if(FCB[id])return;
+  if(FCB[id]||!fcCan(id))return;
   var nm=fcName(id);
   if(F.wait(id)){fdToast("Позначка ще записується в Notion, зачекайте");return;}
-  var all=fcOptions(id),opts=all.filter(function(o){return !o.missing;}),miss=all.filter(function(o){return o.missing;});
+  var all=fcOptions(id),opts=all.filter(function(o){return !o.missing;}),miss=all.filter(function(o){return o.missing&&fcLay(o.layer);});
+  if(!opts.length&&!miss.length&&!F.on(id)){fdToast("Фокуса цього рівня ще немає, його задає керівник");return;}
   var go=function(o){
     var on=!o.on;
     fcRun(id,function(){return window.pult.linkFocus(id,o.f.id,on);},(on?"Фокус поставлено: «":"Фокус знято: «")+nm+"»");
