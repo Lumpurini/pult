@@ -407,7 +407,7 @@
         .then(function (j) { return { ok: true, id: j.ids[0], no: j.ids[0], shots_lost: j.shots_lost || 0 }; });
     },
     // які контури показувати, обирають керівники контурів і напрямів; стандартний набір з Notion (Ігор, 31.12.2026)
-    canChooseContours: function () { return !!(D.me && D.me.canChoose); },
+    canSetView: function () { return !!(D.me && D.me.canChoose); },
     viewContours: function () { // [{ id, name, on: показується, preset: з Notion }]
       if (!D.snap || !D.me) return [];
       var on = D.me.contours || [], pre = D.me.preset || [];
