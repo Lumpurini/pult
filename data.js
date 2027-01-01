@@ -368,6 +368,24 @@
       });
       return out;
     },
+    // ланцюжок униз від фокуса: прив'язані напрями й контури, їхні фокуси та задачі у фокусі під ними
+    // [{ id, name, kind, focuses: [текст], tasks: [id задач] }]; задачу показано один раз, у першому напрямі
+    focusChain: function (focusId) {
+      var s = D.snap; if (!s) return [];
+      var seen = {}, texts = function (l) { return D.ftext.filter(function (f) { return f.layer === l; }).sort(function (a, b) { return a.ord - b.ord; }).map(function (f) { return f.text; }); };
+      var items = window.pult.focusItems(focusId), out = [];
+      var add = function (r, kind, dirs, contour) {
+        var t = s.tasks.filter(function (x) {
+          if (seen[x.id] || !(x.focus || linksOf(x.id).length)) return false;
+          var hit = (x.dirs || []).some(function (d) { return dirs.indexOf(d) >= 0; }) || (contour && (x.contours || []).indexOf(contour) >= 0);
+          if (hit) seen[x.id] = 1; return hit;
+        });
+        out.push({ id: r.id, name: r.name, kind: kind, focuses: texts(r.id), tasks: t.map(function (x) { return x.id; }) });
+      };
+      s.directions.forEach(function (d) { if (items.indexOf(d.id) >= 0) add(d, "direction", [d.id]); });
+      s.contours.forEach(function (c) { if (items.indexOf(c.id) >= 0) add(c, "contour", s.directions.filter(function (d) { return d.contour === c.id; }).map(function (d) { return d.id; }), c.id); });
+      return out;
+    },
     // прив'язати / відв'язати запис від фокуса; галочку в Notion сервер ставить одразу.
     // Відповідь: { ok, done:true, focus: стоїть галочка чи ні, why }
     linkFocus: function (id, focusId, on) {
