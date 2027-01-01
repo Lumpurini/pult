@@ -751,7 +751,7 @@ function openModal(m){
   }
   drawModal();
 }
-function closeModal(){U.modal=null;drawModal();}
+function closeModal(){U.modal=(U.modal&&U.modal.back)||null;drawModal();}
 function drawModal(){
   var host=$("modal"),m=U.modal,s=S.snap;host.textContent="";
   if(!m||!s)return;
@@ -1841,7 +1841,22 @@ function fcLinks(cf,m){
     };
     var row=function(x,act){var r=el("div","row"+(busy[x.id]?" busy":""));r.appendChild(el("span",null,x.name));r.appendChild(el("small",null,(FCK[fcKind(x.kind)]||["",""])[1]));if(act)r.appendChild(act);return r;};
     if(!L.length)box.appendChild(el("div","fcn","Ще нічого не прив'язано"));
-    L.sort(byK).forEach(function(x){var d=null;if(can[x.id]){d=ibtn("x","Відв'язати: "+x.name,function(){run(x,false);});d.disabled=!!busy[x.id];}var r=row(x,d);r.insertBefore(fmark(),r.firstChild);box.appendChild(r);});
+    /* ланцюжок: напрям або контур, його фокус, його задачі у фокусі. Поки людина прив'язує, згорнутий */
+    var H={};if(!m.link&&window.pult.focusChain)try{(window.pult.focusChain(cf.id)||[]).forEach(function(c){H[c.id]=c;});}catch(e){}
+    var chain=function(c){
+      var w=el("div","fch"),T=sortDue((c.tasks||[]).filter(function(i){return ids.indexOf(i)<0;}).map(fcRec).filter(Boolean));
+      (c.focuses||[]).forEach(function(x){var f=el("div","fchf");f.appendChild(svg("target",14,2.2));f.appendChild(el("span",null,x));w.appendChild(f);});
+      if(!(c.focuses||[]).length)w.appendChild(el("div","fcn",c.kind==="contour"?"Фокуса контуру ще немає":"Фокуса напряму ще немає"));
+      T.forEach(function(t){w.appendChild(tbtn(t));});
+      if(!T.length)w.appendChild(el("div","fcn","Задач у фокусі ще немає"));
+      return w;
+    };
+    var tbtn=function(t){
+      var b=el("button","fcht"),i=el("i");b.type="button";i.style.background=PC[t.prio]||"var(--line)";b.appendChild(i);b.appendChild(el("span",null,t.title||t.name));
+      b.appendChild(el("small",null,(t.resp||t.exec||[]).join(", ")||"без відповідального"));b.appendChild(el("small",late(t)?"lt":"",t.due?fmtDate(t.due):"без терміну"));
+      b.onclick=function(){openModal({kind:"task",id:t.id,back:m});};return b;
+    };
+    L.sort(byK).forEach(function(x){var d=null;if(can[x.id]){d=ibtn("x","Відв'язати: "+x.name,function(){run(x,false);});d.disabled=!!busy[x.id];}var r=row(x,d);r.insertBefore(fmark(),r.firstChild);box.appendChild(r);if(H[x.id])box.appendChild(chain(H[x.id]));});
     if(m.lerr){var er=el("div","nte",m.lerr);er.setAttribute("role","alert");box.appendChild(er);}
     if(!m.link)return;
     var q=el("input","fcq");q.type="text";q.placeholder="Знайти за назвою";q.setAttribute("aria-label",q.placeholder);q.value=m.lq||"";q.autocomplete="off";
