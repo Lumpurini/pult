@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>Підключити Claude — Пульт управління</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="login.css">
+<style>.login{overflow-y:auto}.login p.hint{color:#b3bbc4;font-size:15px;margin:0 0 10px}.login ul{padding-left:18px;margin:0 0 10px;font-size:15px}.login .no{background:#2c323b}</style>
+</head><body>
+<!-- Згода на вхід Claude в Пульт (зона архітектора). Сюди людину приводить Claude, коли вона додає конектор -->
+<div class="login"><div class="card">
+  <h1>Підключити Claude</h1>
+  <form id="fEmail" hidden><label for="email">Робоча пошта</label><input id="email" type="email" autocomplete="email" required placeholder="name@company.com"><button type="submit">Отримати код</button></form>
+  <form id="fCode" hidden><label for="code">Код із листа</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="000000"><button type="submit">Увійти</button>
+    <div class="row"><button type="button" id="other" class="link">Інша пошта</button></div></form>
+  <div id="ask" hidden>
+    <p class="hint" id="who"></p>
+    <p class="hint" id="app"></p>
+    <ul><li>бачитиме задачі, рішення, документи й людей, які відкриті вам у Пульті;</li><li>на ваше прохання змінюватиме задачі й писатиме коментарі від вашого імені.</li></ul>
+    <button type="button" id="yes">Дозволити</button><button type="button" id="no" class="no">Не дозволяти</button>
+  </div>
+  <p id="msg" class="lmsg" role="status"></p>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  "use strict";
+  var sb = window.supabase.createClient("https://nppggtjbnengzyhgumfu.supabase.co", "sb_publishable_l-bNL9KmvjyR_-HC3Ey9oQ_kOmMUdR3", { auth: { persistSession: true, autoRefreshToken: true } });
+  var $ = function (id) { return document.getElementById(id); }, id = new URLSearchParams(location.search).get("authorization_id"), email = "", A = sb.auth.oauth;
+  function say(t, err) { $("msg").textContent = t || ""; $("msg").className = "lmsg" + (err ? " err" : ""); }
+  function only(x) { ["fEmail", "fCode", "ask"].forEach(function (k) { $(k).hidden = k !== x; }); }
+  function chk(r) { if (r.error) throw r.error; return r.data; }
+  // вхід віддаємо лише Claude: чужий застосунок не отримає його, навіть якщо людину сюди заманили
+  function trusted(u) { try { var x = new URL(u); return (x.protocol === "https:" && /^(claude\.ai|claude\.com)$/.test(x.hostname)) || (x.protocol === "http:" && /^(localhost|127\.0\.0\.1)$/.test(x.hostname)); } catch (e) { return false; } }
+  function go(u) { location.replace(u); }
+  function ask() {
+    only(""); say("Хвилинку…");
+    return sb.rpc("mcp_me").then(chk).then(function (me) {
+      if (!me) { only("fEmail"); say("Для цієї пошти доступ до Пульта не відкрито.", true); return sb.auth.signOut(); }
+      if (!me.connector) return say("Вам ще не увімкнено підключення Claude до Пульта. Зверніться до адміністратора доступів.", true);
+      return A.getAuthorizationDetails(id).then(chk).then(function (d) {
+        var back = d.redirect_url || d.redirect_uri || d.redirect_to || "";
+        if (!d.client) { if (trusted(back)) return go(back); return say("Це посилання вже використано. Почніть підключення в Claude ще раз.", true); }
+        if (!trusted(d.redirect_uri || d.redirect_url)) return say("Це не Claude. Вхід не надано.", true);
+        $("who").textContent = "Ви: " + me.name; $("app").textContent = "«" + (d.client.name || "Claude") + "» просить доступ до Пульта. Він:"; say(""); only("ask");
+      });
+    }).catch(function (e) { console.error(e); say("Не вдалося. Поверніться в Claude і почніть підключення ще раз.", true); });
+  }
+  function decide(ok) {
+    $("yes").disabled = $("no").disabled = true; say("Повертаємо вас у Claude…");
+    A[ok ? "approveAuthorization" : "denyAuthorization"](id, { skipBrowserRedirect: true }).then(chk).then(function (d) { go(d.redirect_url || d.redirect_to); })
+      .catch(function (e) { console.error(e); $("yes").disabled = $("no").disabled = false; say("Не вдалося. Спробуйте ще раз.", true); });
+  }
+  $("yes").onclick = function () { decide(true); }; $("no").onclick = function () { decide(false); };
+  $("fEmail").onsubmit = function (e) {
+    e.preventDefault(); email = $("email").value.trim().toLowerCase(); say("Надсилаємо код…");
+    sb.auth.signInWithOtp({ email: email, options: { shouldCreateUser: true } }).then(chk).then(function () { only("fCode"); $("code").value = ""; $("code").focus(); say("Код надіслано на " + email + ". Діє 10 хвилин."); })
+      .catch(function (x) { say(/rate|seconds|security/i.test(x.message) ? "Лист щойно надіслано. Повторити можна за хвилину." : "Для цієї пошти доступ до Пульта не відкрито.", true); });
+  };
+  $("fCode").onsubmit = function (e) {
+    e.preventDefault(); say("Перевіряємо…");
+    sb.auth.verifyOtp({ email: email, token: $("code").value.trim(), type: "email" }).then(chk).then(ask).catch(function () { say("Код невірний або застарів.", true); });
+  };
+  $("other").onclick = function () { only("fEmail"); say(""); };
+  if (!id) return say("Цю сторінку відкриває Claude, коли ви додаєте конектор Пульта. Відкривати її окремо не потрібно.");
+  sb.auth.getSession().then(function (s) { if (s.data.session) return ask(); only("fEmail"); });
+})();
+</script>
+</body></html>
