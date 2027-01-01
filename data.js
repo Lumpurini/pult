@@ -34,6 +34,20 @@
       D.snap = s; emit("snapshot");
     });
   }
+  // документи й рішення: вантажаться, коли людина їх відкрила; далі не частіше ніж раз на 5 хвилин
+  var docs = {};
+  function loadDocs(kind) {
+    var d = docs[kind]; d.busy = true;
+    sb.rpc("doc_list", { k: kind }).then(function (r) {
+      var url = function (x) { return "https://app.notion.com/p/" + x; };
+      d.list = (chk(r) || []).map(function (x) { x.id = url(x.id); x.dirs = (x.dirs || []).map(url); return x; });
+    }).then(null, function (e) { console.error(e); if (!d.list) d.list = []; }).then(function () { d.at = Date.now(); d.busy = false; emit("snapshot"); });
+  }
+  function docList(kind) {
+    var d = docs[kind] = docs[kind] || { list: null, at: 0, busy: false };
+    if (!d.busy && Date.now() - d.at > 3e5) loadDocs(kind);
+    return d.list;
+  }
   function loadFeed() { return sb.from("feed_view").select("*").order("last_at", { ascending: false }).then(function (r) { D.feed = chk(r); D.feedReady = true; emit("feed"); }); }
   function loadDay() { return sb.from("feed_day").select("handled").eq("day", today()).maybeSingle().then(function (r) { D.day = (r.data && r.data.handled) || 0; emit("feed"); }); }
   function loadCmds() {
@@ -149,7 +163,9 @@
       return sb.from("app_user").select("person_id,name,email,alarms").eq("person_id", r.data).single().then(function (u) {
         D.me = { id: u.data.person_id, name: u.data.name, email: u.data.email, alarms: !!u.data.alarms, scope: "company", hasClaude: true };
         return sb.rpc("my_role").then(function (q) { // не прочиталося: показуємо як раніше, права все одно тримає сервер
-          if (q.data) { D.me.scope = q.data.scope || "none"; D.me.preset = q.data.preset || []; D.me.canChoose = !!q.data.can_choose; D.me.contours = q.data.contours || []; D.me.leads = q.data.leads || []; D.me.any = !!q.data.edits_any; D.me.hasClaude = !!q.data.has_claude; }
+          if (q.data) { D.me.scope = q.data.scope || "none"; D.me.preset = q.data.preset || []; D.me.canChoose = !!q.data.can_choose; D.me.contours = q.data.contours || []; D.me.leads = q.data.leads || []; D.me.any = !!q.data.edits_any; D.me.hasClaude = !!q.data.has_claude;
+            var R = q.data, ks = {}; (R.bases || []).forEach(function (b) { ks[b.kind] = 1; });
+            D.rights = { pult_section: R.pult_section, notion_button: R.notion_button, agents: R.agents, can_create: R.can_create, change_scope: R.change_scope, access_admin: R.access_admin, bases: Object.keys(ks) }; }
           aemit("me"); countVisits();
           return loadAll().then(live);
         });
@@ -231,6 +247,8 @@
     snapshot: function () { return D.snap; },
     onChange: function (fn) { fns.push(fn); },
     me: function () { return D.me ? { id: D.me.id, name: D.me.name } : null; },
+    rights: function () { return D.rights || null; },
+    docs: docList,
     details: function (taskId) { return call("details", { id: taskId }); },
     // статус задачі чи етап автоматизації; result — короткий результат, обов'язковий для «Готово», якщо в задачі його ще немає (code need_result)
     setStatus: function (id, status, result) {
