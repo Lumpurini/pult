@@ -34,7 +34,7 @@
   var URL_ = "https://nppggtjbnengzyhgumfu.supabase.co", KEY = "sb_publishable_l-bNL9KmvjyR_-HC3Ey9oQ_kOmMUdR3";
   var sb = window.supabase.createClient(URL_, KEY, { auth: { persistSession: true, autoRefreshToken: true } });
   var NAMES = { queue: "Агент черги", advisor: "Радник", analyst: "Аналітик фокусів", alarms: "Агент тривог", duty: "Черговий зауважень" };
-  var WHY = { bad_routine: "Номер задачі має виглядати як trig_ і далі літери та цифри.", bad_token: "Ключ має починатися з sk-ant-. Скопіюйте його повністю.", no_access: "Цій пошті ще не відкрито пульт.", not_yours: "Чергового зауважень підключає лише Ігор.", not_signed_in: "Спершу увійдіть у пульт." };
+  var WHY = { bad_routine: "Номер задачі має виглядати як trig_ і далі літери та цифри.", bad_token: "Ключ має починатися з sk-ant-. Скопіюйте його повністю.", agents_off: "Власних агентів для вас не увімкнено. Зверніться до адміністратора Пульта.", no_access: "Цій пошті ще не відкрито пульт.", not_yours: "Чергового зауважень підключає лише Ігор.", not_signed_in: "Спершу увійдіть у пульт." };
   var $ = function (id) { return document.getElementById(id); };
   function say(t, err) { $("msg").textContent = t || ""; $("msg").className = "lmsg" + (err ? " err" : ""); }
   function call(body) {

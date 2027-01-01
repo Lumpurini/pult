@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Доступи до Пульта</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1d1f22;--card:#2c3034;--line:#ffffff1f;--soft:#ffffff12;--ink:#f3f5f6;--mute:#b0b7bd;--acc:#62ddcf;--go:#8fc544;--goink:#17240a;--warn:#ffb547;--bad:#ff8f82}
+@media (prefers-color-scheme:light){:root{--bg:#eef1f2;--card:#fff;--line:#0000001f;--soft:#0000000a;--ink:#20262a;--mute:#5b666e;--acc:#0f7f75;--go:#5f8a2c;--goink:#fff;--warn:#8a5a00;--bad:#b3382b}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 64px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}h1{font-size:24px;margin:0 auto 0 0}h2{font-size:19px;margin:0}h3{font-size:15px;margin:22px 0 8px;color:var(--acc)}
+.cols{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+button,.btn{font:inherit;font-weight:600;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer;text-decoration:none}
+button.go{background:var(--go);color:var(--goink);border-color:transparent}button.bad{color:var(--bad)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.p{display:block;width:100%;text-align:left;margin-top:8px;font-weight:400}.p b{display:block}.p small{color:var(--mute)}.p[aria-current=true]{border-color:var(--acc)}.p .off{color:var(--bad)}
+label{display:block}.f{margin-top:12px}.f>span{display:block;color:var(--mute);font-size:14px;margin-bottom:4px}
+input[type=text],input[type=email],select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.ck{display:flex;gap:10px;align-items:flex-start;padding:5px 0}.ck input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--go);flex:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.base{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:10px;align-items:center;border-top:1px solid var(--line);padding:5px 0}
+.hint{border-left:3px solid var(--acc);background:var(--soft);border-radius:0 10px 10px 0;padding:8px 12px;margin-top:8px;font-size:15px}.hint.warn{border-color:var(--warn)}
+.mute{color:var(--mute);font-size:14px}.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.msg{min-height:1.4em;margin:12px 0 0}.msg.err{color:var(--bad)}
+.log{border-top:1px solid var(--line);padding:8px 0;font-size:15px;overflow-wrap:anywhere}
+@media (max-width:800px){.cols,.two{grid-template-columns:minmax(0,1fr)}.base{grid-template-columns:minmax(0,1fr) 150px}}
+</style></head><body><main>
+<!-- Адмінська сторінка доступів (зона архітектора). Права перевіряє сервер: без ознаки адміністратора він нічого не віддасть -->
+<header><h1>Доступи до Пульта</h1><button id="bAdd" hidden>Додати людину</button><button id="bLog" hidden>Журнал змін</button><a class="btn" href="./">До Пульта</a></header>
+<p id="gate" class="mute">Завантажую…</p>
+<div class="cols" id="cols" hidden><section class="card" aria-label="Люди"><h2>Люди</h2><div id="list"></div></section><section class="card" id="ed"></section></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  var sb = window.supabase.createClient("https://nppggtjbnengzyhgumfu.supabase.co", "sb_publishable_l-bNL9KmvjyR_-HC3Ey9oQ_kOmMUdR3", { auth: { persistSession: true, autoRefreshToken: true } });
+  var D, cur, isNew = false, dirty = false, $ = function (id) { return document.getElementById(id); };
+  var STATE = { invited: "запрошено, ще не заходив(-ла)", works: "працює", off: "вимкнено" };
+  var WHY = { not_allowed: "Ця сторінка лише для адміністратора доступів.", bad_email: "Перевірте адресу пошти.", email_taken: "Ця пошта вже є в іншої людини.", already_here: "Цій людині доступ уже відкрито.", unknown_person: "Людини немає в базі «Люди».", not_yourself: "Не можна вимкнути себе або забрати у себе права адміністратора." };
+  var NAME = { state: "стан", access_admin: "адміністратор доступів", notion_account: "акаунт у Notion", notion_self: "сам(а) входить у Notion", notion_email: "пошта акаунта Notion", notion_button: "кнопка «Відкрити в Notion»", has_claude: "є Claude", claude_connector: "наш конектор", claude_notion: "Claude напряму в Notion", agents_on: "власні агенти", director: "директор", company_view: "бачить усю компанію", pult_section: "розділ «Пульт»", sees_alarms: "тривоги", change_scope: "чиї задачі змінює", focus_scope: "ставить «Фокус»", create_ok: "ставить задачі", extra_contours: "додані контури", extra_directions: "додані напрями", preset: "набір", email: "робоча пошта", bases: "бази", added: "людину додано", notify: "повідомлення" };
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function add(p) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) p.appendChild(arguments[i]); return p; }
+  function why(e) { var k = String(e && e.message || ""); return WHY[k] || "Не вдалося: " + (k || "немає зв'язку"); }
+  function rpc(n, a) { return sb.rpc(n, a).then(function (r) { if (r.error) throw r.error; return r.data; }); }
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  function preset(id) { return D.presets.filter(function (p) { return p.id === id; })[0]; }
+  function nm(list, id) { var x = list.filter(function (y) { return y.id === id; })[0]; return x ? x.name : id; }
+
+  function facts() {
+    var t = cur.traits, r = cur.roles, f = copy(t), dom = (cur.email || "").split("@")[1] || "", ndom = (t.notion_email || "").split("@")[1] || "";
+    var tb = D.bases.filter(function (b) { return (b.kind === "task" || b.kind === "auto") && cur.bases[b.id]; });
+    f.leads_any = r.leads.length + r.lead_directions.length > 0; f.bases_any = tb.length > 0;
+    f.own_base = !t.director && tb.some(function (b) { return cur.bases[b.id].mode === "own"; });
+    f.notion_domain_allowed = (D.allowed_domains || []).indexOf(t.notion_self ? dom : ndom) >= 0;
+    return f;
+  }
+  function hints(box) {
+    var f = facts(); box.textContent = "";
+    D.hints.forEach(function (h) {
+      for (var k in h.when) { var w = h.when[k]; if (Array.isArray(w) ? w.indexOf(f[k]) < 0 : f[k] !== w) return; }
+      var d = el("div", "hint" + (h.level === "warn" ? " warn" : ""), h.text);
+      if (h.id === "guest_bases") add(d, el("div", "mute", D.bases.filter(function (b) { return (b.kind === "task" || b.kind === "auto") && cur.bases[b.id]; }).map(function (b) { return b.name; }).join(", ")));
+      box.appendChild(d);
+    });
+  }
+  function list() {
+    var L = $("list"); L.textContent = "";
+    D.people.forEach(function (p) {
+      var b = el("button", "p"), pr = preset(p.traits.preset);
+      b.setAttribute("aria-current", String(!isNew && cur && cur.id === p.id));
+      add(b, el("b", null, p.name), el("small", p.traits.state === "off" ? "off" : "", STATE[p.traits.state]), el("small", null, pr ? " · " + pr.name : ""));
+      b.onclick = function () { if (leave()) open(p); }; L.appendChild(b);
+    });
+  }
+  function leave() { return !dirty || confirm("Зміни не збережено. Перейти без збереження?"); }
+  function open(p) { cur = copy(p); isNew = false; dirty = false; list(); draw(); }
+
+  function draw(note, bad) {
+    var E = $("ed"), t = cur.traits; E.textContent = "";
+    var box = el("div"), msg = el("p", "msg" + (bad ? " err" : ""), note || ""); msg.setAttribute("role", "status");
+    function ch() { dirty = true; hints(box); save.disabled = false; }
+    function re() { dirty = true; var y = scrollY; draw(); scrollTo(0, y); }
+    function field(lab, inp) { return add(el("label", "f"), el("span", null, lab), inp); }
+    function text(lab, val, set, typ) { var i = el("input"); i.type = typ || "text"; i.value = val || ""; i.oninput = function () { set(i.value.trim()); ch(); }; return field(lab, i); }
+    function sel(lab, k, opts, bare) { var s = el("select"); opts.forEach(function (o) { var x = el("option", null, o[1]); x.value = o[0]; s.appendChild(x); }); s.value = t[k]; s.onchange = function () { t[k] = s.value; re(); }; return bare ? s : field(lab, s); }
+    function ck(lab, on, set, dis) { var i = el("input"), l = el("label", "ck"); i.type = "checkbox"; i.checked = !!on; i.disabled = !!dis; i.onchange = function () { set(i.checked); re(); }; return add(l, i, el("span", null, lab)); }
+    function tr(lab, k, dis) { return ck(lab, t[k], function (v) { t[k] = v; if (k === "has_claude" && !v) { t.claude_connector = t.claude_notion = t.agents_on = false; } }, dis); }
+    function many(lab, k, all, auto) {
+      var w = el("div", "f"), have = t[k] || []; w.appendChild(el("span", null, lab));
+      var s = el("select"); s.setAttribute("aria-label", lab); add(s, el("option", null, "додати вручну…")); s.firstChild.value = "";
+      all.forEach(function (x) { if (have.indexOf(x.id) < 0 && auto.indexOf(x.id) < 0) { var o = el("option", null, x.name); o.value = x.id; s.appendChild(o); } });
+      s.onchange = function () { if (s.value) { t[k] = have.concat(s.value); re(); } };
+      var names = auto.filter(function (x) { return have.indexOf(x) < 0; }).map(function (x) { return nm(all, x); });
+      add(w, el("div", null, names.length ? names.join(", ") : "за записами в Notion нічого"));
+      have.forEach(function (id) { w.appendChild(ck(nm(all, id) + " (додано вручну)", true, function () { t[k] = have.filter(function (x) { return x !== id; }); })); });
+      return add(w, s);
+    }
+    if (isNew) {
+      var ps = el("select"); add(ps, el("option", null, "оберіть людину з бази «Люди»")); ps.firstChild.value = "";
+      D.candidates.forEach(function (c) { var o = el("option", null, c.name); o.value = c.page; ps.appendChild(o); });
+      ps.value = cur.page || ""; ps.onchange = function () { cur.page = ps.value; cur.name = ps.selectedOptions[0].textContent; ch(); };
+      add(E, el("h2", null, "Нова людина"), field("Хто", ps), el("p", "mute", "Якщо людини немає в списку, спершу додайте її в базу «Люди» в Notion зі статусом «Працює». Тут вона з'явиться за хвилину."));
+    } else {
+      add(E, el("h2", null, cur.name), el("p", "mute", STATE[t.state] + (cur.last_visit ? " · останній візит " + new Date(cur.last_visit).toLocaleString("uk-UA", { dateStyle: "short", timeStyle: "short" }) : "")));
+    }
+    E.appendChild(text("Робоча пошта (на неї приходить код входу)", cur.email, function (v) { cur.email = v; }, "email"));
+    var P = el("select"); add(P, el("option", null, "без набору")); P.firstChild.value = "";
+    D.presets.forEach(function (p) { var o = el("option", null, p.id + ". " + p.name); o.value = p.id; P.appendChild(o); }); P.value = t.preset || "";
+    P.onchange = function () {
+      var p = preset(P.value); if (!p) { t.preset = null; return re(); }
+      for (var k in p.traits) t[k] = p.traits[k]; t.preset = p.id; cur.bases = {};
+      D.bases.forEach(function (b) { if (p.bases[b.kind]) cur.bases[b.id] = copy(p.bases[b.kind]); }); re();
+    };
+    add(E, field("Набір: заповнює всі галочки нижче, далі їх можна міняти", P), t.preset && preset(t.preset) ? el("p", "mute", preset(t.preset).note) : null, box);
+
+    add(E, el("h3", null, "Notion"), sel("Акаунт", "notion_account", [["member", "учасник (платне місце)"], ["guest", "гість (безплатно)"], ["none", "немає"]]));
+    if (t.notion_account !== "none") { E.appendChild(tr("Людина сама входить у Notion", "notion_self")); if (!t.notion_self) E.appendChild(text("Пошта акаунта Notion (зберігає адміністратор)", t.notion_email, function (v) { t.notion_email = v; }, "email")); }
+    add(E, tr("Кнопка «Відкрити в Notion»", "notion_button"));
+    add(E, el("h3", null, "Claude"), tr("Є Claude", "has_claude"));
+    if (t.has_claude) add(E, tr("Наш конектор (підключимо, коли він буде готовий)", "claude_connector"), tr("Claude напряму в Notion", "claude_notion"), tr("Власні агенти в Пульті", "agents_on"));
+
+    add(E, el("h3", null, "Що бачить"), tr("Директор: бачить і змінює все", "director"));
+    if (!t.director) {
+      add(E, tr("Дивиться всю компанію, а не лише свої контури", "company_view"), tr("Бачить «Тривоги»", "sees_alarms"),
+        sel("Розділ «Пульт»", "pult_section", [["auto", "автоматично: є, якщо людина чимось керує"], ["on", "увімкнено"], ["off", "вимкнено"]]),
+        many("Контури", "extra_contours", D.contours, cur.roles.contours), many("Напрями", "extra_directions", D.directions, cur.roles.directions));
+      E.appendChild(el("h3", null, "Бази"));
+      D.bases.forEach(function (b) {
+        var a = cur.bases[b.id], w = el("div", "base"), c = ck(b.name, a, function (v) { if (v) cur.bases[b.id] = { mode: b.kind === "task" || b.kind === "auto" ? "own" : "all", can_create: b.kind === "task" }; else delete cur.bases[b.id]; });
+        w.appendChild(c);
+        if (a && (b.kind === "task" || b.kind === "auto")) { var s = el("select"); s.setAttribute("aria-label", b.name); [["own", "лише свої"], ["role", "свої контури"], ["all", "усі"]].forEach(function (o) { var x = el("option", null, o[1]); x.value = o[0]; s.appendChild(x); }); s.value = a.mode; s.onchange = function () { a.mode = s.value; re(); }; w.appendChild(s); }
+        E.appendChild(w);
+      });
+      add(E, el("h3", null, "Що змінює"), tr("Ставить задачі", "create_ok"),
+        sel("Чиї задачі змінює (керівникам решту дає запис у Notion)", "change_scope", [["none", "нічиї, лише читає й коментує"], ["own", "свої та поставлені цією людиною"], ["direction", "плюс задачі своїх напрямів"], ["contour", "плюс задачі своїх контурів"], ["all", "усі"]]),
+        sel("Ставить «Фокус» (керівникам це дає запис у Notion)", "focus_scope", [["none", "додатково ніде"], ["direction", "у своїх напрямах"], ["contour", "у своїх контурах"], ["company", "у всій компанії"]]));
+    }
+    add(E, el("h3", null, "Керування доступами"), tr("Адміністратор доступів", "access_admin"));
+
+    var R = el("div", "row"), save = el("button", "go", isNew ? "Відкрити доступ" : "Зберегти"); save.disabled = !dirty;
+    save.onclick = function () { send(save, isNew ? null : { email: cur.email, traits: t, bases: cur.bases }); };
+    R.appendChild(save);
+    if (!isNew) {
+      var inv = el("button", null, "Скопіювати запрошення"); inv.onclick = function () {
+        var s = "Вітаю! Для вас відкрито Пульт Lumpurini: https://lumpurini.github.io/pult/\nУвійдіть зі своєю робочою поштою " + cur.email + ": на неї прийде код, введіть його на сторінці. Пароль не потрібен.";
+        navigator.clipboard.writeText(s).then(function () { msg.className = "msg"; msg.textContent = "Скопійовано. Надішліть людині самі: Пульт листів не розсилає."; }, function () { msg.textContent = s; }); };
+      var off = el("button", t.state === "off" ? "" : "bad", t.state === "off" ? "Увімкнути доступ" : "Вимкнути доступ");
+      off.onclick = function () { if (t.state === "off" || confirm("Вимкнути доступ для " + cur.name + "? Вхід закриється одразу, налаштування залишаться.")) send(off, { traits: { state: t.state === "off" ? "works" : "off" } }); };
+      add(R, inv, off);
+    }
+    add(E, R, msg); hints(box);
+
+    function send(btn, patch) {
+      if (isNew && !cur.page) { msg.className = "msg err"; msg.textContent = "Оберіть людину."; return; }
+      btn.disabled = true; msg.className = "msg"; msg.textContent = "Зберігаю…";
+      (isNew ? rpc("access_add", { page: cur.page, full_name: null, mail: cur.email || "", patch: { traits: t, bases: cur.bases } }) : rpc("access_save", { pid: cur.id, patch: patch })).then(function (c) {
+        return rpc("access_list").then(function (d) { D = d; var was = isNew; open(D.people.filter(function (p) { return p.id === c.id; })[0]); draw(was ? "Доступ відкрито. Листів Пульт не надсилав: скопіюйте запрошення й надішліть самі." : "Збережено."); });
+      }).catch(function (e) { btn.disabled = false; msg.className = "msg err"; msg.textContent = why(e); });
+    }
+  }
+  function fresh() {
+    var p = preset("4.1"), b = {}; D.bases.forEach(function (x) { if (p.bases[x.kind]) b[x.id] = copy(p.bases[x.kind]); });
+    cur = { page: "", name: "", email: "", traits: Object.assign({ state: "invited", access_admin: false, notion_email: null, extra_contours: [], extra_directions: [], preset: "4.1" }, copy(p.traits)), bases: b, roles: { leads: [], lead_directions: [], directions: [], contours: [] } };
+    isNew = true; dirty = false; list(); draw();
+  }
+  function val(k, v) { if (v === true) return "так"; if (v === false) return "ні"; if (v == null || v === "") return "порожньо"; if (k === "bases") return Object.keys(v).map(function (x) { return nm(D.bases, x) + (v[x].mode === "own" ? " (свої)" : v[x].mode === "role" ? " (контури)" : ""); }).join(", ") || "немає"; if (k === "extra_contours") return v.map(function (x) { return nm(D.contours, x); }).join(", ") || "немає"; if (k === "extra_directions") return v.map(function (x) { return nm(D.directions, x); }).join(", ") || "немає"; if (k === "state") return STATE[v]; return typeof v === "object" ? Object.values(v).join(", ") : String(v); }
+  $("bAdd").onclick = function () { if (leave()) fresh(); };
+  $("bLog").onclick = function () {
+    if (!leave()) return; dirty = false;
+    rpc("access_journal").then(function (J) {
+      var E = $("ed"); E.textContent = ""; E.appendChild(el("h2", null, "Журнал змін"));
+      if (!J.length) E.appendChild(el("p", "mute", "Змін ще не було."));
+      J.forEach(function (x) { add(E, add(el("div", "log"), el("div", "mute", new Date(x.at).toLocaleString("uk-UA", { dateStyle: "short", timeStyle: "short" }) + " · " + (x.by || "сервер")), el("div", null, x.person + ": " + (NAME[x.what] || x.what) + (x.what === "added" ? "" : ", було «" + val(x.what, x.old) + "», стало «" + val(x.what, x.new) + "»")))); });
+    }).catch(function (e) { alert(why(e)); });
+  };
+  addEventListener("beforeunload", function (e) { if (dirty) e.preventDefault(); });
+  sb.auth.getSession().then(function (s) {
+    if (!s.data.session) { $("gate").textContent = "Спершу увійдіть у Пульт, потім поверніться сюди."; return; }
+    return rpc("access_list").then(function (d) { D = d; $("gate").hidden = true; $("cols").hidden = $("bAdd").hidden = $("bLog").hidden = false; open(D.people[0]); });
+  }).catch(function (e) { $("gate").textContent = why(e); });
+})();
+</script>
+</body></html>
