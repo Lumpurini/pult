@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Код для Notion — Пульт управління</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="stylesheet" href="login.css">
+<style>.login p{color:#b3bbc4;font-size:15px;margin:0 0 12px}.login #code{letter-spacing:0;font-size:15px}</style>
+</head><body>
+<!-- Код підтвердження вебхука Notion для адміністратора доступів (зона архітектора) -->
+<div class="login"><div class="card"><h1>Код для Notion</h1><p id="t">Хвилинку…</p>
+<div id="b" hidden><input id="code" readonly aria-label="Код підтвердження"><button id="copy" type="button">Скопіювати</button></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  var sb = window.supabase.createClient("https://nppggtjbnengzyhgumfu.supabase.co", "sb_publishable_l-bNL9KmvjyR_-HC3Ey9oQ_kOmMUdR3");
+  var $ = function (i) { return document.getElementById(i); };
+  function look() {
+    sb.rpc("notion_verify_code").then(function (r) {
+      if (r.error) { $("t").textContent = "Сторінка лише для адміністратора доступів. Увійдіть у Пульт і відкрийте її ще раз."; return; }
+      if (!r.data) { $("b").hidden = true; $("t").textContent = "Коду ще немає. Створіть підписку в Notion, код з'явиться тут сам."; }
+      else if ($("code").value !== r.data.code) { $("code").value = r.data.code; $("b").hidden = false; $("t").textContent = "Notion надіслав код о " + new Date(r.data.at).toLocaleTimeString("uk", { hour: "2-digit", minute: "2-digit" }) + ". Вставте його в Notion."; }
+      setTimeout(look, 4000);
+    });
+  }
+  $("copy").onclick = function () { navigator.clipboard.writeText($("code").value).then(function () { $("copy").textContent = "Скопійовано"; }); };
+  sb.auth.getSession().then(function (s) { if (s.data.session) return look(); $("t").innerHTML = 'Спершу <a href="./" style="color:#7fc9a2">увійдіть у Пульт</a>, потім відкрийте цю сторінку ще раз.'; });
+})();
+</script></body></html>
