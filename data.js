@@ -165,7 +165,7 @@
         return sb.rpc("my_role").then(function (q) { // не прочиталося: показуємо як раніше, права все одно тримає сервер
           if (q.data) { D.me.scope = q.data.scope || "none"; D.me.preset = q.data.preset || []; D.me.canChoose = !!q.data.can_choose; D.me.contours = q.data.contours || []; D.me.leads = q.data.leads || []; D.me.any = !!q.data.edits_any; D.me.hasClaude = !!q.data.has_claude;
             var R = q.data, ks = {}; (R.bases || []).forEach(function (b) { ks[b.kind] = 1; });
-            D.rights = { pult_section: R.pult_section, notion_button: R.notion_button, agents: R.agents, can_create: R.can_create, change_scope: R.change_scope, access_admin: R.access_admin, bases: Object.keys(ks) }; }
+            D.rights = { pult_section: R.pult_section, notion_button: R.notion_button, agents: R.agents, can_create: R.can_create, change_scope: R.change_scope, access_admin: R.access_admin, bases: Object.keys(ks) }; D.companies = R.companies || []; }
           aemit("me"); countVisits();
           return loadAll().then(live);
         });
@@ -248,6 +248,9 @@
     onChange: function (fn) { fns.push(fn); },
     me: function () { return D.me ? { id: D.me.id, name: D.me.name } : null; },
     rights: function () { return D.rights || null; },
+    // дві компанії (Ігор, 01.01.2027): активну тримає сервер, перемикач лише в того, хто працює в обох
+    companies: function () { return D.companies || []; },
+    switchCompany: function (id) { return sb.rpc("switch_company", { c: id }).then(function (r) { chk(r); location.reload(); }); },
     docs: docList,
     details: function (taskId) { return call("details", { id: taskId }); },
     // статус задачі чи етап автоматизації; result — короткий результат, обов'язковий для «Готово», якщо в задачі його ще немає (code need_result)
