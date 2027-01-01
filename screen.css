@@ -961,6 +961,20 @@ html body #ntbtn.on i,html body #ntbtn:hover i{animation:none}
 .focb{display:flex;gap:10px;align-items:center;padding:4px 2px;color:var(--green)}.focb b{font-size:18px;line-height:24px;font-weight:500;color:var(--ink)}.focn{font-size:13px;line-height:18px;color:var(--mute);padding:0 2px 4px 34px}
 .ntok{align-items:flex-start;font-size:14px;line-height:20px;color:var(--ink)}.ntok .ic{color:var(--green);margin-top:2px}
 
+/* налаштування: які контури показувати */
+#vwrow{display:flex;flex-direction:column;align-items:center;gap:8px}
+#vwbtn{width:84px;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;padding:0;color:var(--mute);font-family:inherit;font-weight:500;font-size:11px;line-height:14px;cursor:pointer}
+#vwbtn i{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--off);color:var(--ink)}
+#vwbtn:hover i{box-shadow:inset 0 0 0 2px var(--accf)}#vwbtn.on i{background:var(--accf);color:var(--hI)}#vwbtn:focus-visible{outline:2px solid var(--accf);border-radius:14px}
+@media (max-height:700px){#vwrow:has(#vwbtn){flex-direction:row;gap:6px}#vwbtn{width:auto}#vwbtn>span{display:none}}
+#vwbox{position:fixed;z-index:66;left:106px;bottom:12px;width:min(340px,calc(100vw - 124px));max-height:calc(100vh - 24px);overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:14px;box-sizing:border-box;border-radius:26px;background:var(--pop);color:var(--ink);box-shadow:inset 1px 1px 1px -1px var(--edge),0 24px 70px #000a;animation:fade .15s}
+.vwh{display:flex;justify-content:space-between;align-items:center}.vwh b{font-size:16px;font-weight:500}
+.vwl{display:flex;flex-direction:column;gap:2px}
+.vwc{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:12px;font-size:14px;line-height:20px;cursor:pointer}.vwc:hover{background:var(--off)}
+.vwc input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--accf);cursor:inherit}.vwc i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}.vwc span{flex:1}.vwc small{font-size:12px;color:var(--mute)}
+body:not(.lb) .vwc input{color-scheme:dark}.vwc:has(input:disabled){cursor:default}
+.vwf{display:flex;gap:8px;flex-wrap:wrap}.vwf button{border:0;border-radius:99px;padding:7px 15px;font-family:inherit;font-weight:500;font-size:13px;line-height:18px;background:var(--off);color:var(--ink);cursor:pointer}.vwf button:disabled{opacity:.45;cursor:default}.vwf button:not(:disabled):hover{box-shadow:inset 0 0 0 2px var(--accf)}
+
 /* вікно фокуса: прив'язати й відв'язати */
 .fcl{display:flex;flex-direction:column;margin-top:6px}.fclh{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:34px}
 .fcl .fcadd{border:0;border-radius:99px;padding:7px 15px;font-family:inherit;font-weight:500;font-size:13px;line-height:18px;background:var(--accf);color:var(--hI);cursor:pointer;display:inline-flex;gap:6px;align-items:center}.fcl .fcadd[aria-expanded=true]{background:var(--off);color:var(--ink)}
@@ -976,3 +990,57 @@ html body #ntbtn.on i,html body #ntbtn:hover i{animation:none}
 .fchf{display:flex;gap:8px;align-items:baseline;color:var(--green);padding:3px 0}.fchf span:last-child{color:var(--ink);font-weight:500}.fchf .ic{flex:none;align-self:center}
 .fcht{display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--ink);font-family:inherit;font-size:14px;line-height:20px;padding:6px 8px;margin-left:-8px;border-radius:12px;text-align:left;cursor:pointer}.fcht:hover,.fcht:focus-visible{background:var(--off);outline:none}
 .fcht i{width:9px;height:9px;border-radius:50%;flex:none}.fcht span{flex:1;min-width:0}.fcht small{font-size:12px;color:var(--mute);white-space:nowrap}.fcht small.lt{color:var(--p1)}
+
+/* документи, рішення, проєкти */
+body.nontn :is(a,button)[aria-label*="Notion"]{display:none!important}
+.dbar{display:flex;gap:10px;align-items:center;margin:2px 0 10px}.dq{display:flex;gap:9px;align-items:center;flex:1;min-width:0;max-width:520px;background:var(--off);border-radius:99px;padding:0 15px;color:var(--mute)}.dq:focus-within{box-shadow:inset 0 0 0 2px var(--accf)}
+.dq input{flex:1;min-width:0;border:0;background:none;outline:none;color:var(--ink);font-family:inherit;font-size:14px;line-height:20px;padding:9px 0}.dq input::placeholder{color:var(--mute)}
+.dsel{border:0;border-radius:99px;background:var(--off);color:var(--ink);font-family:inherit;font-size:14px;line-height:20px;padding:9px 14px;max-width:300px;cursor:pointer;color-scheme:dark}body.lb .dsel{color-scheme:light}.dsel:focus-visible{outline:2px solid var(--accf)}.dsel option,.dsel optgroup{background:var(--pop);color:var(--ink)}
+.dlist{gap:2px!important}
+.drow,.prow{width:100%;border:0;background:none;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer;border-radius:14px;padding:10px 14px;flex:none}.drow:hover,.prow:hover,.drow:focus-visible,.prow:focus-visible{background:var(--off);outline:none}.drow:focus-visible,.prow:focus-visible{box-shadow:inset 0 0 0 2px var(--accf)}
+.drow{display:grid;grid-template-columns:18px minmax(0,1.5fr) minmax(0,1fr) 84px;gap:12px;align-items:center}.drow .ic{color:var(--mute)}.drow b{font-weight:500;font-size:15px;line-height:21px}.drow>span:not(.ic){font-size:13px;line-height:18px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.drow small{font-size:13px;color:var(--mute);text-align:right;white-space:nowrap}
+.prow{display:flex;flex-direction:column;gap:3px}.ph{display:flex;gap:14px;align-items:baseline}.ph b{flex:1;min-width:0;font-weight:500;font-size:16px;line-height:22px}.ph small{font-size:13px;color:var(--mute);white-space:nowrap}.ph small.lt{color:var(--p1)}.pm{font-size:13px;line-height:18px;color:var(--mute)}
+.dmore{align-self:center;border:0;border-radius:99px;background:var(--off);color:var(--ink);font-family:inherit;font-weight:500;font-size:13px;line-height:18px;padding:8px 18px;margin:10px 0;cursor:pointer;flex:none}
+.win.docw{width:min(880px,92vw);max-height:92vh}
+.md.doc{display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:23px}.md.doc p{margin:0}.md.doc .h{font-weight:500;color:var(--ink);margin-top:10px;font-size:16px;line-height:22px}.md.doc .h1{font-size:20px;line-height:26px}.md.doc .h2{font-size:18px;line-height:24px}.md.doc .h:first-child{margin-top:0}
+.md.doc .li{display:flex;gap:9px;padding:0;text-indent:0}.md.doc .li i{font-style:normal;color:var(--mute);flex:none;min-width:12px}.md.doc .qt{border-left:3px solid var(--accf);padding-left:12px;color:var(--mute)}.md.doc hr{width:100%;border:0;border-top:1px solid var(--line);margin:6px 0}.md.doc a{color:var(--data);text-underline-offset:3px}.md.doc code,.md.doc pre{background:var(--off);border-radius:8px;padding:1px 6px;font-size:13px}.md.doc pre{padding:10px 14px;white-space:pre-wrap;margin:0}
+.dtab{overflow-x:auto}.dtab table{border-collapse:collapse;font-size:14px;line-height:20px}.dtab th,.dtab td{text-align:left;vertical-align:top;padding:7px 16px 7px 0;border-bottom:1px solid var(--line)}.dtab th{font-weight:500;color:var(--mute)}.dimg{color:var(--mute);font-size:13px}
+.vwa{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:14px;background:var(--off);color:var(--ink);text-decoration:none}.vwa>span:nth-child(2){flex:1;display:flex;flex-direction:column}.vwa b{font-weight:500;font-size:14px;line-height:20px}.vwa small{font-size:12px;line-height:16px;color:var(--mute)}.vwa:hover,.vwa:focus-visible{box-shadow:inset 0 0 0 2px var(--accf);outline:none}#vwbox .lbl{margin-top:6px}
+@media (max-height:700px){.docw .cmf{padding:8px 26px 12px;gap:6px}html body.s2 .docw .cmf .foctxt{min-height:40px;height:40px;padding:9px 14px}.win.docw .wh{padding:14px 26px 4px}}
+html body .ib svg:has(path[fill="#111"]){width:18px;height:18px}
+
+.ppk{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}html body .ppk .fpp{display:inline-flex;align-items:center;gap:6px}.ppk svg{flex:none}html body .ppk .ppa{color:var(--mute)}
+.popq{margin:0 4px 8px;border:0;border-radius:14px;background:var(--off);color:var(--ink);font-family:inherit;font-size:14px;line-height:20px;padding:8px 14px;outline:none;min-width:0}.popq:focus{box-shadow:inset 0 0 0 2px var(--accf)}
+.popl{overflow:auto;display:flex;flex-direction:column;scrollbar-width:thin}.popl button{flex:none;width:100%;min-height:34px}.popl button.cur{background:var(--off);box-shadow:inset 0 0 0 1.5px var(--accf)}
+.ppp .popl button svg{visibility:hidden;color:var(--accf)}.ppp .popl button.sel svg{visibility:visible}
+html body .ppp .popl button{flex-direction:row;align-items:center;justify-content:space-between}.ppp .popl button span{min-width:0}
+/* невисоке вікно: усі кнопки меню мають бути видні без прокручування */
+@media (max-height:700px){#rail{gap:5px}#rail .lens{min-height:0;height:auto;padding:0;gap:1px}#rail .lens i{width:34px;height:34px;border-radius:12px}#rail .lens>span{font-size:11px;line-height:13px}#rail .lens .rdot{top:-7px;right:-9px;left:auto;font-size:11px;line-height:16px;height:16px;min-width:16px;padding:0 5px}}
+@media (max-height:920px){#rail:has(>.lens:nth-child(8)){gap:5px}#rail:has(>.lens:nth-child(8)) .lens{min-height:0;height:auto;padding:0;gap:1px}#rail:has(>.lens:nth-child(8)) .lens i{width:34px;height:34px;border-radius:12px}#rail:has(>.lens:nth-child(8)) .lens>span{font-size:11px;line-height:13px}#rail:has(>.lens:nth-child(8)) .lens .rdot{top:-7px;right:-9px;left:auto;font-size:11px;line-height:16px;height:16px;min-width:16px;padding:0 5px}}
+.tap{cursor:pointer}.tap:hover .tt,.ev.tap:hover .what,.atk.tap:hover .atn{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent)}
+/* текст не обрізаємо, а переносимо */
+html body .tk .tr2,html body .tr2.ed .tx,html body .drow>span:not(.ic),html body .grid.dense .pw{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;line-height:18px}html body .grid.dense .pw{line-height:16px}
+
+/* сторінка справа: на комп'ютері панель, на вузькому екрані повна сторінка */
+.scrim.sheet{justify-content:flex-end;align-items:stretch}
+html body .sheet .win,html body .sheet .win.docw{width:min(820px,calc(100vw - 108px));max-height:none;height:calc(100dvh - 24px);margin:12px 12px 12px 0}
+.sheet.in .win{animation:shin .22s cubic-bezier(.2,.8,.2,1)}@keyframes shin{from{transform:translateX(60px);opacity:0}to{transform:none;opacity:1}}
+.sheet .wb{flex:1;min-height:0}html body .sheet .wh .ib{width:40px;height:40px}
+.bk{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:99px;background:var(--off);color:var(--ink);font-family:inherit;font-weight:500;font-size:14px;line-height:20px;padding:9px 18px 9px 14px;margin:0 0 12px;cursor:pointer}.bk:hover,.atb:hover{filter:brightness(1.15)}
+.att{display:flex;flex-wrap:wrap;gap:8px}.atb{display:flex;align-items:center;gap:11px;text-align:left;border:0;border-radius:16px;background:var(--off);color:var(--ink);font-family:inherit;padding:8px 16px 8px 13px;min-height:48px;max-width:100%;cursor:pointer}.atb svg{flex:none;color:var(--accf)}.atb>span{display:flex;flex-direction:column;min-width:0}.atb small{font-size:12px;line-height:15px;color:var(--mute)}.atb b{font-weight:500;font-size:14px;line-height:19px;overflow-wrap:anywhere}
+@media (max-width:720px){html body .sheet .win,html body .sheet .win.docw{width:100vw;height:100dvh;margin:0;border-radius:0}.sheet .wh{padding:14px 16px 6px}.sheet .wb{padding:10px 16px 18px}}
+@media (prefers-reduced-motion:reduce){.sheet.in .win{animation:none}}
+@media (max-width:720px){body:has(.sheet) #ntgap,body:has(.sheet) #ntbtn{visibility:hidden}.sheet .cmf{padding-left:16px;padding-right:16px}}
+.me .cmpn{max-width:78px;border-radius:99px;background:var(--off);color:var(--ink);font-size:11px;line-height:14px;padding:1px 8px;margin-top:-1px;text-align:center;overflow-wrap:anywhere}
+.atb.off{opacity:.55}.atb.more{font-weight:500;font-size:14px;color:var(--data);padding:8px 20px}
+.scrim.sheet:not(.in){animation:none}
+
+/* спокійна сторінка задачі: властивості одним рядком, прикріплене одним списком, поле коментаря розгортається, коли пишуть */
+.sheet .edrow{gap:8px;margin-top:12px}.sheet .edf small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sheet .att{flex-direction:column;flex-wrap:nowrap;gap:0;border-radius:18px;background:var(--off);overflow:hidden;flex:none;padding:4px}
+.sheet .atb{background:none;border-radius:14px;min-height:40px;padding:8px 12px;gap:12px}.sheet .atb:hover,.sheet .atb:focus-visible{background:var(--off);filter:none;outline:none}
+.sheet .atb>span:not(.ic){flex:1;flex-direction:row;align-items:baseline;gap:14px}.sheet .atb b{flex:1;min-width:0;line-height:20px}.sheet .atb small{flex:none}.sheet .atb.more{font-size:13px;padding-left:42px;min-height:34px}
+.cmf:not(.op) .cmb{display:none}html body.s2 .sheet .cmf:not(.op) .foctxt{min-height:42px;height:42px!important;padding:11px 16px}
+.sheet .cm{position:relative}.sheet .cm .cmre{position:absolute;top:6px;right:8px;margin:0;padding:3px 8px;color:var(--mute)}.sheet .cm .cmre:hover{color:var(--ink)}.sheet .cm b{padding-right:90px}
+[tabindex].tt:focus-visible,.what:focus-visible,.atn:focus-visible{outline:2px solid var(--accf);outline-offset:3px;border-radius:6px}
+html body .me .nm{white-space:normal;overflow:visible;line-height:13px;text-align:center;max-width:78px;overflow-wrap:anywhere}

@@ -271,7 +271,7 @@
     },
     // що з цього людина може змінити в цьому записі (сервер перевіряє те саме)
     canEdit: function (id) {
-      var no = { due: false, prio: false, resp: false }, s = D.snap, r = recById(id); if (!r || !D.me) return no;
+      var no = { due: false, prio: false, resp: false }, s = D.snap, r = recById(id); if (!r || !D.me || (D.rights && D.rights.change_scope === "none")) return no;
       var auto = s.autos.indexOf(r) >= 0; if (!auto && s.tasks.indexOf(r) < 0) return no;
       var by = auto ? (D.setBy && D.setBy[id]) || [] : r.setByIds || [], ex = (auto ? r.execIds : r.respIds) || [];
       var lead = manages(id) || ownsTask(id) || by.indexOf(D.me.id) >= 0, any = lead || ex.indexOf(D.me.id) >= 0;

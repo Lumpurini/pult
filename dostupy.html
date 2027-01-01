@@ -2,29 +2,35 @@
 <html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Доступи до Пульта</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#1d1f22;--card:#2c3034;--line:#ffffff1f;--soft:#ffffff12;--ink:#f3f5f6;--mute:#b0b7bd;--acc:#62ddcf;--go:#8fc544;--goink:#17240a;--warn:#ffb547;--bad:#ff8f82}
-@media (prefers-color-scheme:light){:root{--bg:#eef1f2;--card:#fff;--line:#0000001f;--soft:#0000000a;--ink:#20262a;--mute:#5b666e;--acc:#0f7f75;--go:#5f8a2c;--goink:#fff;--warn:#8a5a00;--bad:#b3382b}}
+/* вигляд: зона дизайну, той самий стиль, що в Пульті */
+:root{--bg:#1d1f22;--ink:#f3f5f6;--mute:#b0b7bd;--accf:#62ddcf;--hI:#06201e;--off:#ffffff14;--line:#ffffff1c;--ca:#3a3e44;--cb:#282b2f;--edge:#ffffff38;--sh:0 14px 30px #0006;--pop:#33373c;--warn:#ffb547;--bad:#ff8f82;
+--bgi:radial-gradient(90% 80% at 12% -10%,#4a4e55 0,#4a4e5500 62%),radial-gradient(70% 70% at 105% 110%,#0b0c0e 0,#0b0c0e00 70%),linear-gradient(160deg,#2b2e32,#17191b)}
+body.lb{--bg:#c6cace;--ink:#22272c;--mute:#4c545c;--accf:#1c7f76;--hI:#fff;--off:#23293012;--line:#2329302b;--ca:#f7f8f9;--cb:#e6e8eb;--edge:#fff;--sh:0 10px 24px #2a2f3526;--pop:#f3f4f6;--warn:#94590a;--bad:#b8322a;
+--bgi:radial-gradient(90% 80% at 12% -10%,#e2e5e8 0,#e2e5e800 62%),radial-gradient(70% 70% at 105% 110%,#a4a9af 0,#a4a9af00 70%),linear-gradient(160deg,#d0d3d7,#bcc0c5)}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif}
-main{max-width:1180px;margin:0 auto;padding:24px 16px 64px}
-header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}h1{font-size:24px;margin:0 auto 0 0}h2{font-size:19px;margin:0}h3{font-size:15px;margin:22px 0 8px;color:var(--acc)}
-.cols{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;align-items:start}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
-button,.btn{font:inherit;font-weight:600;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer;text-decoration:none}
-button.go{background:var(--go);color:var(--goink);border-color:transparent}button.bad{color:var(--bad)}button:disabled{opacity:.5;cursor:default}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.p{display:block;width:100%;text-align:left;margin-top:8px;font-weight:400}.p b{display:block}.p small{color:var(--mute)}.p[aria-current=true]{border-color:var(--acc)}.p .off{color:var(--bad)}
-label{display:block}.f{margin-top:12px}.f>span{display:block;color:var(--mute);font-size:14px;margin-bottom:4px}
-input[type=text],input[type=email],select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
-.ck{display:flex;gap:10px;align-items:flex-start;padding:5px 0}.ck input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--go);flex:none}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.base{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:10px;align-items:center;border-top:1px solid var(--line);padding:5px 0}
-.hint{border-left:3px solid var(--acc);background:var(--soft);border-radius:0 10px 10px 0;padding:8px 12px;margin-top:8px;font-size:15px}.hint.warn{border-color:var(--warn)}
-.mute{color:var(--mute);font-size:14px}.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.msg{min-height:1.4em;margin:12px 0 0}.msg.err{color:var(--bad)}
-.log{border-top:1px solid var(--line);padding:8px 0;font-size:15px;overflow-wrap:anywhere}
-@media (max-width:800px){.cols,.two{grid-template-columns:minmax(0,1fr)}.base{grid-template-columns:minmax(0,1fr) 150px}}
-</style></head><body><main>
+body{margin:0;min-height:100vh;background:var(--bgi) fixed,var(--bg);color:var(--ink);color-scheme:dark;font:400 14px/21px Onest,Inter,system-ui,sans-serif}body.lb{color-scheme:light}
+main{padding:18px 20px 40px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}h1{font-size:26px;line-height:34px;font-weight:500;letter-spacing:-.03em;margin:0 auto 0 0}h2{font-size:20px;line-height:26px;font-weight:500;letter-spacing:-.02em;margin:0}h3{font-size:16px;line-height:22px;font-weight:500;margin:26px 0 8px}
+.cols{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
+.card{background:linear-gradient(150deg,var(--ca),var(--cb) 62%);box-shadow:inset 1px 1px 1px -1px var(--edge),var(--sh);border-radius:26px;padding:20px 22px}
+.card:first-child{padding:18px 12px;position:sticky;top:14px;max-height:calc(100vh - 28px);overflow-y:auto}.card:first-child h2{padding:0 10px 6px}
+button,.btn{font:500 13px/18px Onest,Inter,system-ui,sans-serif;color:var(--ink);background:var(--off);border:0;border-radius:99px;padding:8px 16px;cursor:pointer;text-decoration:none}
+button:not(:disabled):hover,.btn:hover{box-shadow:inset 0 0 0 2px var(--accf)}button.go{background:var(--accf);color:var(--hI)}button.bad{color:var(--bad)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--accf);outline-offset:2px}
+.p{display:block;width:100%;text-align:left;margin-top:2px;padding:9px 12px;border-radius:14px;background:none;font-weight:400}.p b{display:block;font-weight:500;font-size:15px;line-height:21px}.p small{font-size:12px;line-height:17px;color:var(--mute)}.p:hover{background:var(--off);box-shadow:none!important}.p[aria-current=true]{background:var(--off);box-shadow:inset 0 0 0 2px var(--accf)!important}.p .off{color:var(--bad)}
+label{display:block}.f{margin-top:12px;max-width:620px}.f>span{display:block;color:var(--mute);font-size:13px;line-height:18px;margin-bottom:5px}
+input[type=text],input[type=email],select{width:100%;font:inherit;color:var(--ink);background:var(--off);border:0;border-radius:14px;padding:9px 14px;outline:none}input:focus,select:focus-visible{box-shadow:inset 0 0 0 2px var(--accf)}select option{background:var(--pop);color:var(--ink)}
+.ck{display:flex;gap:10px;align-items:flex-start;padding:5px 0;cursor:pointer}.ck input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--accf);flex:none}
+.base{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:10px;align-items:center;border-top:1px solid var(--line);padding:4px 0;max-width:620px;min-height:46px}
+.hint{background:var(--off);border-radius:14px;padding:10px 14px 10px 32px;margin-top:8px;max-width:760px;position:relative}.hint::before{content:"";position:absolute;left:14px;top:16px;width:9px;height:9px;border-radius:50%;background:var(--accf)}.hint.warn::before{background:var(--warn)}
+.mute{color:var(--mute);font-size:13px;line-height:18px}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}.msg{min-height:1.4em;margin:12px 0 0}.msg.err{color:var(--bad)}
+.log{border-top:1px solid var(--line);padding:9px 0;overflow-wrap:anywhere}
+@media (max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}.card:first-child{position:static;max-height:none}.base{grid-template-columns:minmax(0,1fr) 140px}}
+</style></head><body>
+<script>/* світлий чи темний фон: як у Пульті */(function(){var h=new Date().getHours(),t=h>=7&&h<16?"light":"dark";try{var o=JSON.parse(localStorage.getItem("pult.theme3")||"null");if(o&&o.until>Date.now())t=o.t;}catch(e){}document.body.classList.toggle("lb",t==="light");})();</script>
+<main>
 <!-- Адмінська сторінка доступів (зона архітектора). Права перевіряє сервер: без ознаки адміністратора він нічого не віддасть -->
 <header><h1>Доступи до Пульта</h1><button id="bAdd" hidden>Додати людину</button><button id="bLog" hidden>Журнал змін</button><a class="btn" href="./">До Пульта</a></header>
 <p id="gate" class="mute">Завантажую…</p>
