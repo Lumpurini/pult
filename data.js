@@ -356,6 +356,18 @@
       });
       return out;
     },
+    // що можна прив'язати до фокуса (зворотний бік focusTargets): [{ id, name, kind, linked }], лише те, що ця людина може міняти
+    focusCandidates: function (focusId) {
+      var s = D.snap, p = String(focusId).lastIndexOf("#"), layer = focusId.slice(0, p); if (!s) return [];
+      var out = [];
+      [["direction", s.directions], ["contour", s.contours], ["initiative", s.initiatives], ["node", s.nodes], ["task", s.tasks], ["auto", s.autos]].forEach(function (k) {
+        k[1].forEach(function (r) {
+          var t = window.pult.focusTargets(r.id).filter(function (x) { return x.id === focusId; })[0];
+          if (t && canLink(r.id, layer) && window.pult.canManage(r.id)) out.push({ id: r.id, name: r.name || r.title, kind: k[0], linked: !!t.linked });
+        });
+      });
+      return out;
+    },
     // прив'язати / відв'язати запис від фокуса; галочку в Notion сервер ставить одразу.
     // Відповідь: { ok, done:true, focus: стоїть галочка чи ні, why }
     linkFocus: function (id, focusId, on) {
