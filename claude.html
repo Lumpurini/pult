@@ -36,7 +36,7 @@
     only(""); say("Хвилинку…");
     return sb.rpc("mcp_me").then(chk).then(function (me) {
       if (!me) { only("fEmail"); say("Для цієї пошти доступ до Пульта не відкрито.", true); return sb.auth.signOut(); }
-      if (!me.connector) return say("Вам ще не увімкнено підключення Claude до Пульта. Зверніться до адміністратора доступів.", true);
+      if (!me.connector && !me.connector_any) return say("Вам ще не увімкнено підключення Claude до Пульта. Зверніться до адміністратора доступів.", true);
       return A.getAuthorizationDetails(id).then(chk).then(function (d) {
         var back = d.redirect_url || d.redirect_uri || d.redirect_to || "";
         if (!d.client) { if (trusted(back)) return go(back); return say("Це посилання вже використано. Почніть підключення в Claude ще раз.", true); }
